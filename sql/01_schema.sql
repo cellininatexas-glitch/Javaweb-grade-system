@@ -363,7 +363,7 @@ CREATE TABLE score_change_request (
     new_usual_score   DECIMAL(5,2) DEFAULT NULL,
     new_midterm_score DECIMAL(5,2) DEFAULT NULL,
     new_final_score   DECIMAL(5,2) DEFAULT NULL,
-    new_total_score   DECIMAL(5,2) NOT NULL,
+    new_total_score   DECIMAL(5,2) DEFAULT NULL,
     new_mark          VARCHAR(20)  NOT NULL,
     reason            VARCHAR(500) NOT NULL,
     attachment_name   VARCHAR(255) DEFAULT NULL COMMENT '原始附件文件名',
