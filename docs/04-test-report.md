@@ -1,0 +1,260 @@
+# 测试报告
+
+> 项目：大学成绩管理系统（《Java Web 应用》课程设计）  
+> 负责人：课程设计项目组｜指导教师：课程指导教师  
+> 测试执行日期：2026-12-21（Asia/Shanghai）  
+> 对应文档：`docs/04-test-report.md` 与 `docs/test-report.md` 内容一致（同源副本）
+
+## 1. 测试结论摘要
+
+| 测试项 | 执行方式 | 最终结果 | 证据位置 |
+|---|---|---|---|
+| 数据库重导与 48 项完整性校验 | 便携 MySQL 8.4.10 实库执行 `sql/01_schema.sql` → `02_seed.sql` → `03_validate.sql` | **48 / 48 PASS，FAIL = 0** | `docs/validation-output.txt`、本文第 3 节 |
+| 后端自动化测试（单元 + 真实 MySQL 接口集成） | `mvn clean verify -f backend/pom.xml`（JDK 21.0.10 / Maven 3.9.9） | **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，42.714 s** | 本文第 4 节、`backend/target/surefire-reports/` |
+| 前端依赖安装与生产构建 | `npm ci` → `npm run build`（Node 24.19.0 / npm 11.17.0） | **0 vulnerabilities；vue-tsc + vite 构建成功，2400 modules，10.89 s** | 本文第 5 节、`frontend/dist/` |
+| 源码压缩包解压复测 | 解压交付 ZIP 到全新目录后重跑后端测试与前端构建 | 见本文第 8 节（最终打包后执行并回填） | 本文第 8 节 |
+
+**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、GitHub 远程推送。详见第 7 节。
+
+## 2. 测试环境
+
+| 项 | 实际值 |
+|---|---|
+| 操作系统 | Windows 11 家庭版中文版（Microsoft Windows NT 10.0.26200.0） |
+| 时区 | Asia/Shanghai（+08:00） |
+| JDK | OpenJDK 21.0.10 LTS（`C:\Program Files\Java\jdk-21.0.10`；系统 PATH 默认的 JDK 8 不用于本项目） |
+| Maven | Apache Maven 3.9.9 |
+| Node.js / npm | Node v24.19.0 / npm 11.17.0 |
+| MySQL | MySQL Community Server 8.4.10 便携版，`127.0.0.1:3307`，字符集 `utf8mb4`，排序规则 `utf8mb4_0900_ai_ci`，时区 +08:00 |
+| 数据库 | 演示库 `grade_system`；自动化测试库 `grade_system_test`（相互独立） |
+| 应用账号 | `grade_app`（仅授予上述两库权限；真实密码见本地环境，不入库） |
+| 后端 | Spring Boot 4.2.1，Maven 构建，JUnit 6.1.3 / Mockito 5.24.0 / AssertJ 3.27.7 / MockMvc |
+| 前端 | Vue 3.5.48、TypeScript 5.9.3、Vite 7.3.8、vue-tsc 3.4.4、Element Plus 2.14.10 |
+| 浏览器 | 未做真实浏览器人工走查（无自动化浏览器证据，不计入通过项） |
+| Docker | 本机未安装 Docker / WSL2，Compose 未实机执行 |
+
+## 3. 数据库初始化与完整性校验
+
+### 3.1 执行命令
+
+```powershell
+$mysql = '<workspace>\work\tools\mysql\mysql-8.4.10-winx64\bin\mysql.exe'
+# 正式库与测试库均从头重导：01_schema.sql → 02_seed.sql
+& $mysql --host=127.0.0.1 --port=3307 --user=root --password=Grade@2026Root --default-character-set=utf8mb4 grade_system < sql/01_schema.sql
+& $mysql --host=127.0.0.1 --port=3307 --user=root --password=Grade@2026Root --default-character-set=utf8mb4 grade_system < sql/02_seed.sql
+& $mysql --host=127.0.0.1 --port=3307 --user=root --password=Grade@2026Root --default-character-set=utf8mb4 grade_system_test < sql/01_schema.sql
+& $mysql --host=127.0.0.1 --port=3307 --user=root --password=Grade@2026Root --default-character-set=utf8mb4 grade_system_test < sql/02_seed.sql
+# 只读校验，输出保存到 docs/validation-output.txt
+& $mysql --host=127.0.0.1 --port=3307 --user=root --password=Grade@2026Root --default-character-set=utf8mb4 --table grade_system < sql/03_validate.sql
+```
+
+> `mysql.exe` 会向标准错误打印 `[Warning] Using a password on the command line interface can be insecure.`，属命令行传密码的提示，不是校验失败；正式输出文件已去除该提示行。演示用密码仅存在于本地环境。
+
+### 3.2 校验结果
+
+`sql/03_validate.sql` 共 48 项只读检查（C01–C48）加 1 行汇总，最终真实输出：
+
+```text
+| SUMMARY  | 共 48 项检查，通过 48 项，失败 0 项               | FAIL = 0 | 0      | PASS   |
+```
+
+全部 48 行完整表格见 `docs/validation-output.txt`。检查覆盖：数据规模（C01–C15）、角色与权限数量（C16–C19）、枚举类型齐全（C20–C22）、唯一性（C23–C30）、关联一致性（C31–C35）、业务约束（C36–C44）、学生 1 统计口径（C45–C48）。
+
+### 3.3 实测数据规模（`grade_system`，seed 后基线）
+
+| 表/指标 | 行数 | 表/指标 | 行数 |
+|---|---|---|---|
+| 表总数 | 19 | 学院 / 专业 / 行政班 | 3 / 6 / 8 |
+| 用户 `sys_user` | 259 | 学生 / 教师 | 240 / 18 |
+| 角色 / 权限 / 用户角色 / 角色权限 | 3 / 37 / 259 / 55 | 课程 / 学期 | 20 / 3 |
+| 教学班 | 40 | 教学班-行政班关联 | 48 |
+| 教学班名单 | 1440 | 成绩 | 1428 |
+| 成绩状态：APPROVED / DRAFT / REJECTED / SUBMITTED | 1260 / 78 / 30 / 60 | 成绩标记：NORMAL / CHEAT / ABSENT / DEFERRED | 1360 / 20 / 25 / 23 |
+| 成绩变更申请（APPROVED 2 / PENDING 2 / REJECTED 1） | 5 | 成绩审计日志 / 系统操作日志 | 122 / 22 |
+
+> 后端集成测试运行时会修改测试库 `grade_system_test`；正式库 `grade_system` 保持本次重导后的干净基线。重跑测试前应重新导入测试库的 schema 与 seed。
+
+## 4. 后端自动化测试
+
+### 4.1 执行命令与总体结果
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-21.0.10'
+C:\spring_tools\apache-maven-3.9.9\bin\mvn.cmd clean verify -f backend\pom.xml
+```
+
+真实输出关键行（完整日志见工作区 `work/final-mvn-verify.log`）：
+
+```text
+[INFO] Compiling 42 source files with javac [debug parameters release 21] to target\classes
+[INFO] Tests run: 109, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  42.714 s
+[INFO] Finished at: 2026-12-21T17:46:26+08:00
+```
+
+`clean verify` 同时完成编译、全部测试、`spring-boot:repackage` 生成可执行 `backend/target/grade-system.jar`。最终结果：**109 个测试执行，0 失败，0 错误，0 跳过**。
+
+### 4.2 分类明细（来自 `backend/target/surefire-reports/`）
+
+| 测试类 | 类型 | 用例执行数 | 失败/错误/跳过 | 耗时 | 覆盖重点 |
+|---|---|---:|---|---:|---|
+| `service.GradeCalculatorTest` | 单元测试（JUnit 6，含参数化） | 44 | 0 / 0 / 0 | 0.101 s | 总评加权与 HALF_UP、分项必填、比例校验、缺考/作弊/缓考、绩点阶梯、GPA 加权与边界 |
+| `api.AuthApiIntegrationTest` | 接口集成（`@SpringBootTest` + MockMvc + 真实 MySQL） | 15 | 0 / 0 / 0 | 2.147 s | 登录成功/失败、401/403、三角色范围、禁用即时失效、改密、无状态退出、日志脱敏 |
+| `api.AdminAndTeachingApiIntegrationTest` | 接口集成 | 14 | 0 / 0 / 0 | 12.98 s | 用户/角色/权限、基础数据 CRUD 与引用保护、教学班比例校验、发布/关闭/删除/名单冻结、选课窗口 |
+| `api.ScoreWorkflowApiIntegrationTest` | 接口集成 | 13 | 0 / 0 / 0 | 1.309 s | 录入名单校验、总评计算、乐观锁 409、完整性提交校验、退回重提、审核通过与退回、角色越权 |
+| `api.ChangeRequestApiIntegrationTest` | 接口集成 | 9 | 0 / 0 / 0 | 1.989 s | 申请数据隔离、附件魔数/类型校验、唯一待审约束、审批更新成绩、驳回原因、重复处理 409 |
+| `api.QueryStatisticsApiIntegrationTest` | 接口集成 | 14 | 0 / 0 / 0 | 3.643 s | 三角色查询范围、SQL 注入式输入、分页排序兜底、概览与统计分析、排名、趋势、GPA、XLSX 导出、统一错误响应 |
+| **合计** | — | **109** | **0 / 0 / 0** | — | — |
+
+说明：
+
+- 单元测试 `GradeCalculatorTest` 有 19 个 `@DisplayName` 用例组，其中多组为参数化测试，展开后共 44 次执行。
+- 集成测试连接真实 MySQL 8.4 测试库 `grade_system_test`（`backend/src/test/resources/application-test.yml`），不使用 H2，避免方言差异；测试账号与演示库隔离。
+- 控制台日志因 Windows 控制台代码页对中文测试显示名出现乱码，但 Surefire XML/TXT 报告中的类名、计数与结果完整可读，不影响测试结果。
+
+### 4.3 测试用例记录表（真实执行，节选 54 条）
+
+> 说明：以下用例 ID 与测试源码中的 `@DisplayName` 编号一一对应；“实际结果”来自测试断言与最终 Surefire 报告（全部通过）。执行时间为 2026-12-21 17:45:43–17:46:26（`mvn clean verify` 一次运行）。完整 84 个用例组索引见 4.4 节。
+
+| 用例 ID | 模块 | 前置条件与步骤（摘要） | 预期结果 | 实际结果 | 结果 | 证据 |
+|---|---|---|---|---|---|---|
+| UT-01 | 成绩计算 | 按教学班 20/30/50 比例输入三项成绩计算总评 | 加权求和并 HALF_UP 保留 2 位 | 断言值与期望一致 | PASS | `GradeCalculatorTest` |
+| UT-03 | 成绩计算 | 标记 ABSENT，各分项为空 | 总评固定 0.00，不要求分项 | 断言通过 | PASS | 同上 |
+| UT-05 | 成绩计算 | 标记 DEFERRED | 总评为 NULL，不参与统计/GPA | 断言通过 | PASS | 同上 |
+| UT-08 | 成绩计算 | 比例合法且期中比例 > 0，期中成绩为空 | 校验失败并提示必填 | 抛出校验错误 | PASS | 同上 |
+| UT-11 | 比例校验 | 三项比例之和为 99/101 等 | 拒绝并报比例之和必须为 100 | 抛出校验错误 | PASS | 同上 |
+| UT-15 | 绩点 | 遍历 90/85/82/78/75/72/68/64/60 等临界值 | 按阶梯映射 4.0/3.7/3.3/3.0/2.7/2.3/2.0/1.5/1.0，低于 60 为 0 | 参数化断言全部通过 | PASS | 同上 |
+| UT-17 | GPA | 多门课程不同学分，含总评为 NULL 的缓考课程 | 按学分加权并排除总评为空课程 | 断言通过 | PASS | 同上 |
+| IT-AUTH-01 | 认证 | POST `/api/v1/auth/login`，admin / Admin@123 | 200，返回 JWT 与用户信息 | 断言通过 | PASS | `AuthApiIntegrationTest` |
+| IT-AUTH-02 | 认证 | 错误密码登录；对不存在账号同样登录 | 401，提示不泄露账号是否存在 | 断言通过 | PASS | 同上 |
+| IT-AUTH-03 | 认证 | 不携带令牌访问受保护接口 | 401 统一错误响应 | 断言通过 | PASS | 同上 |
+| IT-AUTH-04 | 认证 | 携带伪造/签名错误令牌访问受保护接口 | 401 | 断言通过 | PASS | 同上 |
+| IT-AUTH-05 | 认证 | 三角色分别 `GET /api/v1/auth/me` | 返回各自数据范围（ADMIN/TEACHER/STUDENT）与权限集合 | 断言通过 | PASS | 同上 |
+| IT-AUTH-06 | 认证 | 管理员禁用某账号后该账号登录；再用其旧令牌访问 | 登录被拒；旧令牌立即失效返回 401 | 断言通过 | PASS | 同上 |
+| IT-AUTH-07 | 权限 | 教师、学生访问 `/api/v1/system/**` 管理接口 | 403 | 断言通过 | PASS | 同上 |
+| IT-AUTH-08 | 数据范围 | 教师读取其他教师教学班；学生访问教学班接口 | 均 403 | 断言通过 | PASS | 同上 |
+| IT-AUTH-10 | 改密 | 原密码错误时调用改密接口 | 返回业务码 40010，密码不变 | 断言通过 | PASS | 同上 |
+| IT-AUTH-13 | 退出 | 调用退出接口后查看日志，再用旧令牌访问 | 记录退出操作日志；JWT 在过期前仍无状态可用（已文档化语义） | 断言通过 | PASS | 同上 |
+| IT-ADMIN-01 | 用户管理 | 管理员查询用户列表并筛选学生/教师/启用 | 总数 259，学生 240，教师 18，启用 259 | 断言通过 | PASS | `AdminAndTeachingApiIntegrationTest` |
+| IT-ADMIN-02 | 用户管理 | 新增用户；重复账号；非法账号 | 返回初始密码 Grade@123 且可登录；重复 409；非法 400 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-03 | 用户管理 | 尝试改名/禁用内置管理员、禁用当前账号、由其他管理员禁用内置管理员 | 均被拒绝 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-05 | 角色权限 | 读角色与权限树；尝试收窄系统管理员角色；查询未知角色 | 可读；系统管理员权限不可收窄；未知角色 404 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-07 | 基础数据 | 任意登录用户读下拉选项；学生尝试维护基础数据 | 选项可读；学生维护被拒（403） | 断言通过 | PASS | 同上 |
+| IT-ADMIN-08 | 基础数据 | 新增学院→查询→删除；重复代码；删除被引用的学院 | 新增可查可删；重复 409；被引用不可删 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-10 | 学期 | 新增学期；重复学年学期；结束日期早于开始；学年倒置 | 成功；409；400 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-11 | 教学班 | 学生查列表；teacher1 查列表与详情；跨教师查详情 | 学生 403；教师仅见本人 4 个教学班；跨教师详情 403 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-12 | 教学班 | 新建教学班时构造比例之和错误、关联班级数量/重复/不存在、重复代码 | 返回对应校验错误，不写入脏数据 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-13 | 教学班 | 发布生成名单→关闭→查看名单冻结→验证删除规则 | 仅草稿且从未录成绩可删；仅 PUBLISHED 且无 SUBMITTED 成绩可关闭；关闭后冻结 | 断言通过 | PASS | 同上 |
+| IT-ADMIN-14 | 名单 | 当前学期选课窗口已关闭时手工加选/退选 | 均返回 409 | 断言通过 | PASS | 同上 |
+| IT-SCORE-01 | 成绩录入 | 教师打开 TC29 录入页 | 返回 60 人名单、48 人已录、12 人缺失 | 断言通过 | PASS | `ScoreWorkflowApiIntegrationTest` |
+| IT-SCORE-03 | 成绩录入 | 保存已有草稿，比例 20/30/50 | 服务端计算总评并递增版本号 | 断言通过 | PASS | 同上 |
+| IT-SCORE-04 | 乐观锁 | 以过期 version 保存成绩 | 409，数据库值未被覆盖 | 断言通过 | PASS | 同上 |
+| IT-SCORE-05 | 越权 | 教师为不在本教学班名单的学生录入 | 403 | 断言通过 | PASS | 同上 |
+| IT-SCORE-06 | 提交校验 | 名单缺 12 人时提交审核 | 400，提示成绩不完整 | 断言通过 | PASS | 同上 |
+| IT-SCORE-07 | 退回重提 | 已退回教学班保存草稿后重新提交 | 状态自动重开为 DRAFT 并允许提交 | 断言通过 | PASS | 同上 |
+| IT-SCORE-09 | 越权 | 非任课教师、管理员调用教师录入接口 | 均被拒绝 | 断言通过 | PASS | 同上 |
+| IT-SCORE-11 | 审核 | 管理员通过 TC33；再次审核同一教学班 | 首次通过；重复审核 409 | 断言通过 | PASS | 同上 |
+| IT-SCORE-12 | 审核 | 管理员退回 TC33，未填原因/填写原因 | 原因必填；退回后成绩为 REJECTED | 断言通过 | PASS | 同上 |
+| IT-CHANGE-01 | 变更申请 | 其他教师访问申请详情；申请人/任课教师访问 | 跨教师 403；有权者可见 | 断言通过 | PASS | `ChangeRequestApiIntegrationTest` |
+| IT-CHANGE-03 | 变更审批 | 管理员审批申请 2；重复审批 | 成绩 1219 更新为 75.56；重复审批 409 | 断言通过 | PASS | 同上 |
+| IT-CHANGE-04 | 变更审批 | 驳回不填原因；填写原因驳回后再处理 | 无原因被拒；驳回后成绩不生效且不可重复处理 | 断言通过 | PASS | 同上 |
+| IT-CHANGE-05 | 变更申请 | 教师上传合法 PDF 为成绩 1 发起申请；管理员下载附件 | 申请创建成功（总评 76.45），管理员可下载原附件 | 断言通过 | PASS | 同上 |
+| IT-CHANGE-06 | 附件校验 | 伪造文件头、提交不支持类型附件 | 被拒绝且不生成申请 | 断言通过 | PASS | 同上 |
+| IT-CHANGE-07 | 唯一待审 | 已有待审申请；新成绩与原值相同；成绩未通过 | 均不能发起新申请 | 断言通过 | PASS | 同上 |
+| IT-CHANGE-08 | 越权 | 学生、管理员、非任课教师发起申请 | 均被拒绝（403/业务码） | 断言通过 | PASS | 同上 |
+| IT-QUERY-01 | 成绩查询 | teacher1 查询成绩列表；student1 查询成绩列表 | 教师仅本人 4 个教学班共 168 条；学生仅本人 10 条已通过 | 断言通过 | PASS | `QueryStatisticsApiIntegrationTest` |
+| IT-QUERY-02 | 成绩详情 | 学生、无关教师、任课教师、管理员分别查同一成绩详情 | 前两者 403，后两者可读 | 断言通过 | PASS | 同上 |
+| IT-QUERY-03 | 安全 | 关键字传入 SQL 注入式字符串查询成绩 | 参数绑定，仅按字面匹配，不泄露全表 | 断言通过 | PASS | 同上 |
+| IT-QUERY-04 | 分页排序 | page 越界；sortBy 传未知字段 | 页码夹紧；排序安全回退为成绩主键升序 | 断言通过 | PASS | 同上 |
+| IT-QUERY-06 | 统计 | 管理员查询全局成绩分析 | 1260 条已通过，缓考 20 条排除后 1240 条计入统计 | 断言通过 | PASS | 同上 |
+| IT-QUERY-08 | 统计 | student1 查询本人成绩分析 | 仅包含本人 10 条已通过成绩 | 断言通过 | PASS | 同上 |
+| IT-QUERY-11 | GPA | student1 查询本人 GPA 汇总 | 10 门、32.5 学分、加权平均 78.57、GPA 2.79 | 断言通过 | PASS | 同上 |
+| IT-QUERY-12 | 导出 | 导出成绩明细、个人成绩单、统计报表；非学生导出个人成绩单 | 三种导出均为合法 XLSX；非学生导出个人成绩单被拒 | 断言通过 | PASS | 同上 |
+| IT-QUERY-13 | 错误响应 | 发送非法 JSON、未知路径、错误方法、错误媒体类型 | 分别返回 400/404/405/415 统一错误码 | 断言通过 | PASS | 同上 |
+| IT-QUERY-14 | 认证错误 | 未登录访问受保护接口 | 401 精简 JSON，仅含 code/message/data，无 timestamp | 断言通过 | PASS | 同上 |
+
+### 4.4 全部自动化用例组索引（84 组 / 109 次执行）
+
+- **GradeCalculatorTest（19 组，参数化展开为 44 次）**：UT-01 平时/期中/期末按比例加权并 HALF_UP 保留两位；UT-02 期中比例为 0 时允许不填期中成绩；UT-03 缺考按 0.00 归档即使各分项为空；UT-04 作弊按 0.00 归档；UT-05 缓考总评为空且不参与统计；UT-06 正常成绩缺平时成绩报错；UT-07 正常成绩缺期末成绩报错；UT-08 期中占比大于 0 必须填期中；UT-09 不支持的成绩标记被拒绝；UT-10 分项成绩必须在 0–100；UT-11 比例之和不是 100 拒绝；UT-12 任一比例为负拒绝；UT-13 任一比例超过 100 拒绝；UT-14 任一比例为 null 拒绝；UT-15 阶梯绩点覆盖全部临界值；UT-16 总评为空时绩点为空；UT-17 GPA 按学分加权并排除总评为空课程；UT-18 无有效课程或全零学分 GPA 安全返回 0；UT-19 加权绩点 HALF_UP 保留两位。
+- **AuthApiIntegrationTest（15）**：IT-AUTH-01～15，覆盖登录成功/失败、未登录 401、伪造令牌 401、三角色 `/auth/me`、禁用账号与旧令牌失效、教师/学生越权 403、个人资料更新、原密码错误 40010、新密码格式校验、改密后新密码登录、退出日志与无状态语义、日志不含密码/令牌、角色与权限树读取。
+- **AdminAndTeachingApiIntegrationTest（14）**：IT-ADMIN-01～14，覆盖用户分页筛选与统计数、新增用户默认密码/重复 409/非法 400、内置管理员保护、重置密码、角色权限树与系统管理员保护、教师角色权限调整恢复、下拉选项权限、学院/课程/学期 CRUD 与引用保护、教学班按角色隔离、比例与关联班级校验、发布/关闭/删除/名单冻结、选课窗口关闭 409。
+- **ScoreWorkflowApiIntegrationTest（13）**：IT-SCORE-01～13，覆盖录入页名单与缺失统计、保存缺失学生、总评计算与版本递增、乐观锁冲突 409、非名单学生 403、缺人提交 400、退回重提自动重开、空列表与非法标记 400、非任课教师与管理员不可录入、历史学期窗口关闭 409、审核通过及重复审核 409、退回原因必填与状态 REJECTED、教师不可审核与待审核列表范围。
+- **ChangeRequestApiIntegrationTest（9）**：IT-CHANGE-01～09，覆盖详情隔离、列表角色范围、审批更新成绩与重复审批 409、驳回原因与不可重复处理、PDF 上传与下载、伪造文件头/不支持类型拒绝、唯一待审/成绩无变化/未通过不可发起、学生管理员非任课教师越权拒绝、附件缺失 404 与下载权限。
+- **QueryStatisticsApiIntegrationTest（14）**：IT-QUERY-01～14，覆盖三角色成绩列表范围（教师 168 条、学生 10 条）、成绩详情隔离、SQL 注入式输入、分页夹紧与排序回退、三角色首页概览、全局/教师/学生成绩分析口径（1260/1240/20 等）、教学班排名、三学期趋势、学生 GPA 78.57/2.79、三类 XLSX 导出与个人成绩单权限、400/404/405/415 统一错误码、未登录 401 精简响应。
+
+## 5. 前端依赖安装与构建验证
+
+### 5.1 执行命令
+
+```powershell
+Set-Location frontend
+npm ci
+npm run build
+```
+
+### 5.2 真实输出摘要
+
+```text
+=== npm ci ===
+added 147 packages, and audited 148 packages in 36s
+found 0 vulnerabilities
+npm warn allow-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn allow-scripts   esbuild@0.28.2 (postinstall: node install.js)
+
+=== npm run build ===
+> grade-system-frontend@1.0.0 build
+> vue-tsc -b && vite build
+
+vite v7.3.8 building client environment for production...
+✓ 2400 modules transformed.
+...
+✓ built in 10.89s
+```
+
+- `vue-tsc -b` 类型检查通过，`vite build` 成功产出 `dist/`（`index.html` 与按路由拆分的 JS/CSS 资源，主包 `index-*.js` 约 263.58 kB、ECharts 图表块 `ChartBox-*.js` 约 563.76 kB，gzip 后 193.06 kB）。
+- `npm ci` 仅出现 npm 11 对 `esbuild@0.28.2` install script 的 `allow-scripts` 提示；构建实际成功，未影响产物。
+- 构建成功不等同于真实浏览器视觉验收：多分辨率人工走查未执行，见第 7 节。
+
+## 6. 遗留问题修复记录（真实问题与最终状态）
+
+| 序号 | 问题 | 根因与修复 | 最终状态 |
+|---|---|---|---|
+| 1 | 本机默认 JDK 为 1.8，无法构建 Spring Boot 4 | 显式使用 JDK 21.0.10 并设置 `JAVA_HOME`；Maven 3.9.9 独立路径 | 已解决：`mvn clean verify` 成功 |
+| 2 | Boot 4 模块化 Starter 更名、Security 7 API 与 Jackson 3 变化 | 使用 `spring-boot-starter-webmvc`；按 Security 7 写配置；业务代码不直接依赖 Jackson 2 databind；JJWT 0.13.0 传递 Jackson 2.21.9 作为已知边界记录 | 已解决并写入 `docs/02-architecture.md` 依赖核验记录 |
+| 3 | MyBatis-Plus 与 Boot 4 兼容性 | 选用 Boot 4 Starter 3.5.19（mybatis-spring 4.1.0），执行 `mvn dependency:tree` 核验 | 已解决：109 项测试通过 |
+| 4 | 动态条件 SQL 中 XML 转义问题 | 修正 `SqlProvider` 动态条件拼接中的转义（见对应历史提交记录） | 已修复并由查询集成测试覆盖 |
+| 5 | 选项接口权限分页截断 | 修正 `BaseDataService`/`SystemService` 选项查询的权限与分页参数（见对应历史提交记录） | 已修复，IT-ADMIN-07 等覆盖 |
+| 6 | 变更申请列表教师端数据映射错误 | 修正 `ChangeRequestService` 查询结果映射（见对应历史提交记录） | 已修复，IT-CHANGE-01/02 覆盖 |
+| 7 | 教学班关闭与名单冻结规则缺失 | 补齐关闭条件（仅 PUBLISHED 且无 SUBMITTED 成绩）、关闭后冻结名单与成绩、草稿删除条件（见对应历史提交记录） | 已修复，IT-ADMIN-13/14 覆盖 |
+| 8 | 同一成绩可能产生多条待审变更申请 | 数据库生成列 `pending_score_id` + 唯一索引，在并发下由 MySQL 保证至多一条待审（见对应历史提交记录） | 已修复，C30 校验与 IT-CHANGE-07 覆盖 |
+| 9 | 根目录日志忽略规则过宽/不精确 | 精确化 `.gitignore` 并纳入前端日志页面（见对应历史提交记录） | 已修复 |
+| 10 | 便携 MySQL 首次在 3306 启动失败 | 3306 被本机受保护进程占用，error.log 显示端口冲突；改用 3307 并保留 `my.ini` | 已解决 |
+| 11 | PowerShell 调用 mysql 的 `-h127.0.0.1` 写法异常 | 改用长参数 `--host=127.0.0.1 --port=3307` | 已解决 |
+| 12 | 正式库/测试库被测试数据污染 | 最终重导 `grade_system` 与 `grade_system_test`，校验 48/48；约定重跑测试前重导测试库 | 已解决，见第 3 节 |
+| 13 | Docker Compose 无法在本机实机验证 | 本机无 Docker/WSL2 且无管理员权限安装；交付完整配置与复核步骤，并全程标注“未实机验证” | **遗留（环境限制）** |
+| 14 | 学校原版 Word 模板缺失 | 本机未检索到《Java Web 课程设计报告模板 .docx》；交付按第 11 节规范排版的“非学校模板草稿”并显著标注 | **遗留（需项目负责人提供模板）** |
+| 15 | 无完整原始 AI 对话导出 | 多工具/多轮会话记录未以原始 Markdown 形式保存；`AI使用说明.md` 如实说明，不伪造对话 | **遗留（需从对应工具导出后补入）** |
+
+## 7. 未执行项与限制声明
+
+| 项目 | 状态 | 原因与后续动作 |
+|---|---|---|
+| Docker Compose `up -d --build`、三服务 healthy、容器内冒烟 | **未执行** | 本机无 Docker/WSL2、无管理员权限；项目负责人按 `docs/05-deployment.md` 第 4 节在具备 Docker 的机器执行并回传输出 |
+| 1 万条成绩性能专项压测 | **未执行** | 当前数据量 1428 条成绩；仅有接口集成测试耗时（整轮 42.714 s），不足以作为万级性能结论；后续可用压测脚本扩充测试库后测量列表/统计/导出耗时 |
+| 真实 Chrome/Edge 1024/1366/1920 宽度人工走查 | **未执行** | 本会话无可用浏览器自动化/人工走查证据；已做前端类型检查与生产构建，界面结果需人工复核 |
+| Office/WPS 实际打开导出的 XLSX | **未执行** | 已验证导出为合法 XLSX ZIP 结构及内容字段；未在 Office/WPS 中实开 |
+| 截图（系统界面） | **未提供** | 未获得真实浏览器截图；报告中的统计图为 MySQL 真实数据生成的“数据图表，非系统截图”，不冒充界面截图 |
+| GitHub 推送与公开仓库链接 | **未执行** | 本机无 `gh` CLI 与凭据；本地 Git 提交完整，推送命令见 `docs/dev-log.md` 阶段 9 与 `docs/05-deployment.md` 第 5 节 |
+| P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
+
+## 8. 源码压缩包解压复测
+
+（待最终打包后执行并回填真实命令与输出；本节将在源码 ZIP 生成并解压到干净目录后补充。）
+
+## 9. 结论
+
+- 数据库脚本在 MySQL 8.4.10 上从零重导成功，48 项完整性校验全部通过（48/48 PASS，FAIL = 0）。
+- 后端 `mvn clean verify` 在本机完成一次干净构建：109 个测试全部通过（0 失败、0 错误、0 跳过），可执行 jar 打包成功。
+- 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
+- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开与 GitHub 推送已逐项声明，不构成本报告的通过结论。
