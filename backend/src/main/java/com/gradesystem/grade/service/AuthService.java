@@ -45,20 +45,23 @@ public class AuthService {
         if ("TEACHER".equals(type)) out.put("teacher", custom.findTeacherByUser(userId));
         return out;
     }
+    @Transactional
     public Map<String, Object> updateProfile(LoginUser user, ProfileRequest req) {
         mapper.updateById("sys_user", user.id(), Map.of("real_name", req.realName().trim(), "phone", req.phone() == null ? "" : req.phone().trim(), "email", req.email() == null ? "" : req.email().trim()));
         if ("STUDENT".equals(user.userType())) { Map<String,Object> s = custom.findStudentByUser(user.id()); if (s != null) mapper.updateById("student", ((Number)s.get("id")).longValue(), Map.of("name",req.realName().trim(),"phone",req.phone()==null?"":req.phone().trim(),"email",req.email()==null?"":req.email().trim())); }
         if ("TEACHER".equals(user.userType())) { Map<String,Object> t = custom.findTeacherByUser(user.id()); if (t != null) mapper.updateById("teacher", ((Number)t.get("id")).longValue(), Map.of("name",req.realName().trim(),"phone",req.phone()==null?"":req.phone().trim(),"email",req.email()==null?"":req.email().trim())); }
         return me(user.id());
     }
+    @Transactional
     public void changePassword(LoginUser user, PasswordRequest req) {
         Map<String, Object> db = mapper.findById("sys_user", user.id());
         if (!encoder.matches(req.oldPassword(), String.valueOf(db.get("password")))) throw new BusinessException(40010, "原密码不正确");
         if (encoder.matches(req.newPassword(), String.valueOf(db.get("password")))) throw new BusinessException("新密码不能与原密码相同");
         mapper.updateById("sys_user", user.id(), Map.of("password", encoder.encode(req.newPassword())));
     }
-    public void logout(LoginUser user) { log(user.username(), "认证", "退出", "SUCCESS", "退出登录"); }
+    /** JWT 无状态退出仅由操作日志拦截器记录，不伪造服务端会话销毁。 */
+    public void logout(LoginUser user) { /* no-op */ }
     public void log(String username, String module, String action, String result, String detail) {
-        try { Map<String,Object> v=new LinkedHashMap<>(); v.put("username",username); v.put("module",module); v.put("action",action); v.put("method","POST"); v.put("path","/api/auth/login"); v.put("result",result); v.put("detail",detail); v.put("ip","127.0.0.1"); mapper.insert("sys_operation_log",v); } catch(Exception ignored) { }
+        try { Map<String,Object> v=new LinkedHashMap<>(); v.put("username",username); v.put("module",module); v.put("action",action); v.put("method","POST"); v.put("path","/api/v1/auth/login"); v.put("result",result); v.put("detail",detail); v.put("ip","127.0.0.1"); mapper.insert("sys_operation_log",v); } catch(Exception ignored) { }
     }
 }

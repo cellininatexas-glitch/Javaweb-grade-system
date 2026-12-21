@@ -13,9 +13,4 @@ public final class CurrentUser {
     }
     public static boolean isAdmin() { return "ADMIN".equals(get().userType()); }
     public static boolean isTeacher() { return "TEACHER".equals(get().userType()); }
-    public static boolean isStudent() { return "STUDENT".equals(get().userType()); }
-    public static Long teacherIdOrNull() {
-        if (!isTeacher()) return null;
-        return get().id() - 1; // 种子与业务创建规则：教师用户紧邻其 teacher.id（服务层另有归属校验）
-    }
-}
+    public static boolean isStudent() { return "STUDENT".equals(get().userType()); }}

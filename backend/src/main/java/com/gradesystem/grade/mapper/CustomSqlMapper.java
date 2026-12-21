@@ -39,6 +39,9 @@ public interface CustomSqlMapper {
     @Select("SELECT tcs.student_id AS studentId,s.student_no AS studentNo,s.name,s.gender,ci.name AS className,s.status AS studentStatus,tcs.source,sc.id AS scoreId,sc.usual_score AS usualScore,sc.midterm_score AS midtermScore,sc.final_score AS finalScore,sc.total_score AS totalScore,sc.mark,sc.status,sc.reject_reason AS rejectReason,sc.version,sc.updated_at AS updatedAt FROM teaching_class_student tcs JOIN student s ON s.id=tcs.student_id JOIN class_info ci ON ci.id=s.class_id LEFT JOIN score sc ON sc.teaching_class_id=tcs.teaching_class_id AND sc.student_id=tcs.student_id WHERE tcs.teaching_class_id=#{tcId} ORDER BY s.student_no")
     List<Map<String, Object>> findRosterWithScores(long tcId);
 
+    @Select("SELECT tcs.student_id AS studentId,s.student_no AS studentNo,s.name,s.gender,ci.name AS className,tcs.source,s.status AS studentStatus FROM teaching_class_student tcs JOIN student s ON s.id=tcs.student_id JOIN class_info ci ON ci.id=s.class_id WHERE tcs.teaching_class_id=#{tcId} ORDER BY s.student_no")
+    List<Map<String, Object>> findRoster(long tcId);
+
     @Select("SELECT COUNT(*) FROM teaching_class_student tcs LEFT JOIN score sc ON sc.teaching_class_id=tcs.teaching_class_id AND sc.student_id=tcs.student_id WHERE tcs.teaching_class_id=#{tcId} AND sc.id IS NULL")
     long countMissingScores(long tcId);
 
@@ -63,7 +66,7 @@ public interface CustomSqlMapper {
     @Select("SELECT COUNT(*) FROM score WHERE teaching_class_id=#{tcId} AND student_id=#{studentId}")
     long scoreExists(@Param("tcId") long tcId, @Param("studentId") long studentId);
 
-    @Select("SELECT id,user_id AS userId,teacher_id AS teacherId,student_id AS studentId,status,version FROM score WHERE id=#{id}")
+    @Select("SELECT sc.id,tc.teacher_id AS teacherId,sc.student_id AS studentId,sc.teaching_class_id AS teachingClassId,sc.status,sc.version FROM score sc JOIN teaching_class tc ON tc.id=sc.teaching_class_id WHERE sc.id=#{id} FOR UPDATE")
     Map<String, Object> findScoreMeta(long id);
 
     @Update("UPDATE score SET usual_score=#{usual},midterm_score=#{mid},final_score=#{fin},total_score=#{total},mark=#{mark},version=version+1,updated_by=#{operatorId},updated_at=NOW() WHERE id=#{id} AND status='APPROVED' AND version=#{version}")
@@ -144,6 +147,10 @@ public interface CustomSqlMapper {
     @Select("SELECT COUNT(*) FROM teaching_class_student tcs JOIN student s ON s.id=tcs.student_id LEFT JOIN score sc ON sc.teaching_class_id=tcs.teaching_class_id AND sc.student_id=tcs.student_id WHERE tcs.teaching_class_id=#{tcId} AND s.status=1 AND sc.id IS NULL")
     long countMissingActiveScores(long tcId);
 
+    @Select("SELECT cr.id,cr.score_id AS scoreId,cr.teaching_class_id AS teachingClassId,cr.student_id AS studentId,cr.applicant_id AS applicantId,cr.applicant_name AS applicantName,cr.old_usual_score AS oldUsualScore,cr.old_midterm_score AS oldMidtermScore,cr.old_final_score AS oldFinalScore,cr.old_total_score AS oldTotalScore,cr.old_mark AS oldMark,cr.new_usual_score AS newUsualScore,cr.new_midterm_score AS newMidtermScore,cr.new_final_score AS newFinalScore,cr.new_total_score AS newTotalScore,cr.new_mark AS newMark,cr.reason,cr.attachment_name AS attachmentName,cr.attachment_path AS attachmentPath,cr.status,cr.review_comment AS reviewComment,cr.reviewer_name AS reviewerName,cr.reviewed_at AS reviewedAt,cr.created_at AS createdAt,sc.usual_score AS currentUsualScore,sc.midterm_score AS currentMidtermScore,sc.final_score AS currentFinalScore,sc.total_score AS currentTotalScore,sc.mark AS currentMark,sc.status AS scoreStatus,sc.version AS scoreVersion,tc.teacher_id AS teacherId,tc.usual_ratio AS usualRatio,tc.midterm_ratio AS midtermRatio,tc.final_ratio AS finalRatio,tc.code AS teachingClassCode,st.student_no AS studentNo,st.name AS studentName,co.name AS courseName FROM score_change_request cr JOIN score sc ON sc.id=cr.score_id JOIN teaching_class tc ON tc.id=cr.teaching_class_id JOIN student st ON st.id=cr.student_id JOIN course co ON co.id=tc.course_id WHERE cr.id=#{id} FOR UPDATE")
+    Map<String,Object> lockChangeRequest(long id);
+    @Select("SELECT sc.id,sc.teaching_class_id AS teachingClassId,sc.student_id AS studentId,tc.teacher_id AS teacherId,sc.usual_score AS usualScore,sc.midterm_score AS midtermScore,sc.final_score AS finalScore,sc.total_score AS totalScore,sc.mark,sc.status,sc.version,tc.usual_ratio AS usualRatio,tc.midterm_ratio AS midtermRatio,tc.final_ratio AS finalRatio FROM score sc JOIN teaching_class tc ON tc.id=sc.teaching_class_id WHERE sc.id=#{id} FOR UPDATE")
+    Map<String,Object> lockScoreForChange(long id);
     @Select("SELECT COUNT(*) FROM teaching_class_student tcs JOIN student s ON s.id=tcs.student_id WHERE tcs.teaching_class_id=#{tcId} AND s.status=1")
     long countActiveRoster(long tcId);
 }

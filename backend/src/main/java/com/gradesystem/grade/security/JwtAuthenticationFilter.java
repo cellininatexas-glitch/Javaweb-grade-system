@@ -36,7 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     List<String> perms = customSqlMapper.findPermissions(userId);
                     String type = String.valueOf(user.get("user_type"));
                     LoginUser principal = new LoginUser(userId, String.valueOf(user.get("username")), String.valueOf(user.get("real_name")), type, type, perms);
-                    var authorities = perms.stream().map(p -> new SimpleGrantedAuthority("PERM_" + p)).toList();
+                    var authorities = perms.stream().map(p -> new SimpleGrantedAuthority(p)).toList();
                     var auth = new UsernamePasswordAuthenticationToken(principal, null, authorities);
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
