@@ -69,6 +69,10 @@ async function publish(row: any) {
   await ElMessageBox.confirm(`发布后将从关联行政班生成名单，确认发布「${row.code}」？`, '发布教学班', { type: 'warning' })
   await post(`/teaching-classes/${row.id}/publish`); ElMessage.success('教学班已发布，名单已生成'); await load()
 }
+async function closeClass(row: any) {
+  await ElMessageBox.confirm(`关闭后将停止该教学班的名单维护与成绩录入，确认关闭「${row.code}」？`, '关闭教学班', { type: 'warning' })
+  await post(`/teaching-classes/${row.id}/close`); ElMessage.success('教学班已关闭'); await load()
+}
 async function remove(row: any) {
   await ElMessageBox.confirm(`确认删除草稿教学班「${row.code}」？`, '删除确认', { type: 'warning' })
   await del(`/teaching-classes/${row.id}`); ElMessage.success('教学班已删除'); await load()
@@ -106,12 +110,13 @@ onMounted(async () => { await Promise.all([loadOptions(), load()]) })
         <el-table-column label="成绩比例" width="170"><template #default="{ row }"><span class="amount">{{ Number(row.usualRatio) }}% + {{ Number(row.midtermRatio) }}% + {{ Number(row.finalRatio) }}%</span><div class="cell-sub">平时 + 期中 + 期末</div></template></el-table-column>
         <el-table-column label="名单 / 容量" width="115" align="center"><template #default="{ row }"><strong>{{ row.rosterCount }}</strong> / {{ row.capacity }}<div class="cell-sub">已录 {{ row.scoreCount }} 条</div></template></el-table-column>
         <el-table-column label="状态" width="100"><template #default="{ row }"><el-tag :type="tagType(row.status)" size="small">{{ statusLabels[row.status] || row.status }}</el-tag><div v-if="Number(row.submittedCount)>0" class="cell-sub">待审 {{ row.submittedCount }} 条</div></template></el-table-column>
-        <el-table-column label="操作" width="230" fixed="right" align="center">
+        <el-table-column label="操作" width="270" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" @click="openDetail(row)">详情 / 名单</el-button>
             <template v-if="canManage">
               <el-button v-if="row.status === 'DRAFT'" link type="primary" @click="openEdit(row)">编辑</el-button>
               <el-button v-if="row.status === 'DRAFT'" link type="success" @click="publish(row)">发布</el-button>
+              <el-button v-if="row.status === 'PUBLISHED' && Number(row.submittedCount) === 0" link type="warning" @click="closeClass(row)">关闭</el-button>
               <el-button v-if="row.status === 'DRAFT' && Number(row.scoreCount) === 0" link type="danger" @click="remove(row)">删除</el-button>
             </template>
           </template>

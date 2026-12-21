@@ -47,7 +47,7 @@ public class ScoreService {
         return Map.of("saved",saved,"updatedAt",LocalDateTime.now());
     }
     @Transactional public Map<String,Object> submit(LoginUser user,long tcId){
-        Map<String,Object> tc=requireOwnTeacher(user,tcId); if(custom.countEntryWindowOpen(tcId)==0)throw BusinessException.conflict("当前不在成绩录入窗口内，不能提交"); if(custom.countLockedScores(tcId)>0)throw BusinessException.conflict("该教学班已提交或审核，不能重复提交");
+        Map<String,Object> tc=requireOwnTeacher(user,tcId); if(!"PUBLISHED".equals(tc.get("status")))throw BusinessException.conflict("仅已发布教学班可以提交成绩"); if(custom.countEntryWindowOpen(tcId)==0)throw BusinessException.conflict("当前不在成绩录入窗口内，不能提交"); if(custom.countLockedScores(tcId)>0)throw BusinessException.conflict("该教学班已提交或审核，不能重复提交");
         long roster=custom.countActiveRoster(tcId), missing=custom.countMissingActiveScores(tcId); if(roster==0)throw new BusinessException("教学班没有在读学生名单"); if(missing>0)throw new BusinessException("尚有 "+missing+" 名学生未录入成绩，不能提交");
         BigDecimal ur=dec(tc.get("usualRatio")),mr=dec(tc.get("midtermRatio")),fr=dec(tc.get("finalRatio")); List<Map<String,Object>> rows=custom.findScoresByTc(tcId);
         Map<Long,Map<String,Object>> rosterMap=new HashMap<>(); for(Map<String,Object> row:custom.findRosterWithScores(tcId))rosterMap.put(((Number)row.get("studentId")).longValue(),row);

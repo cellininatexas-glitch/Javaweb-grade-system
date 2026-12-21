@@ -53,13 +53,22 @@ public class TeachingClassService {
         audit(null,id,null,"ROSTER_GENERATE",null,"生成名单"+count+"人","发布教学班并自动从行政班生成名单",user);
         return Map.of("id",id,"rosterCount",count,"status","PUBLISHED");
     }
+    @Transactional public Map<String,Object> close(LoginUser user,long id){
+        Map<String,Object> tc=requireManage(user,id);
+        if(!"PUBLISHED".equals(tc.get("status")))throw BusinessException.conflict("仅已发布教学班可以关闭");
+        long pending=custom.countScoresByStatus(id,"SUBMITTED");
+        if(pending>0)throw BusinessException.conflict("存在 "+pending+" 条待审核成绩，不能关闭教学班");
+        custom.updateTeachingClassStatus(id,"CLOSED");
+        audit(null,id,null,"TEACHING_CLASS_CLOSE","PUBLISHED","CLOSED","管理员关闭教学班",user);
+        return Map.of("id",id,"status","CLOSED");
+    }
     @Transactional public void delete(LoginUser user,long id){ Map<String,Object> tc=requireManage(user,id); if(!"DRAFT".equals(tc.get("status"))||custom.countScores(id)>0)throw BusinessException.conflict("仅从未录入成绩的草稿教学班可以删除"); mapper.deleteById("teaching_class",id); }
     @Transactional public void addRosterStudent(LoginUser user,long tcId,long studentId){
         Map<String,Object> tc=requireManage(user,tcId); if(!"PUBLISHED".equals(tc.get("status")))throw BusinessException.conflict("仅已发布教学班可以维护名单"); if(custom.countSelectWindowOpen(tcId)==0)throw BusinessException.conflict("当前不在选课/退选窗口内，不能手工加选"); if(custom.rosterContains(tcId,studentId)>0)throw BusinessException.conflict("该学生已在教学班名单中"); Map<String,Object> s=mapper.findById("student",studentId); if(s==null||((Number)s.get("status")).intValue()!=1)throw BusinessException.notFound("学生不存在或已停用"); if(custom.countRoster(tcId)>=((Number)tc.get("capacity")).longValue())throw BusinessException.conflict("教学班容量已满"); mapper.insert("teaching_class_student",Map.of("teaching_class_id",tcId,"student_id",studentId,"source","ADD"));
         audit(null,tcId,studentId,"ROSTER_ADD",null,"加入教学班名单","选课窗口内手工加选",user);
     }
     @Transactional public void removeRosterStudent(LoginUser user,long tcId,long studentId){
-        requireManage(user,tcId); if(custom.countSelectWindowOpen(tcId)==0)throw BusinessException.conflict("当前不在选课/退选窗口内，不能退选"); if(custom.scoreExists(tcId,studentId)>0)throw BusinessException.conflict("该学生已存在成绩记录，禁止退选"); long n=custom.deleteRosterStudent(tcId,studentId); if(n==0)throw BusinessException.notFound("名单中不存在该学生");
+        Map<String,Object> tc=requireManage(user,tcId); if(!"PUBLISHED".equals(tc.get("status")))throw BusinessException.conflict("仅已发布教学班可以维护名单"); if(custom.countSelectWindowOpen(tcId)==0)throw BusinessException.conflict("当前不在选课/退选窗口内，不能退选"); if(custom.scoreExists(tcId,studentId)>0)throw BusinessException.conflict("该学生已存在成绩记录，禁止退选"); long n=custom.deleteRosterStudent(tcId,studentId); if(n==0)throw BusinessException.notFound("名单中不存在该学生");
         audit(null,tcId,studentId,"ROSTER_REMOVE","在名单中","已退选","选课窗口内手工退选",user);
     }
     private Map<String,Object> requireManage(LoginUser user,long id){ Map<String,Object> tc=custom.findTeachingClassDetail(id); if(tc==null)throw BusinessException.notFound("教学班不存在"); if("ADMIN".equals(user.userType()))return tc; if(!"TEACHER".equals(user.userType())||!user.has("teaching:class:manage"))throw BusinessException.forbidden("无权维护教学班"); Long tid=custom.findTeacherIdByUser(user.id()); if(tid==null||((Number)tc.get("teacherId")).longValue()!=tid)throw BusinessException.forbidden("只能维护本人教学班"); return tc; }

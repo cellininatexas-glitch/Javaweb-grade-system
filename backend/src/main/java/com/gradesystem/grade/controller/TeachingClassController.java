@@ -30,6 +30,8 @@ public class TeachingClassController {
     @PreAuthorize("hasAuthority('teaching:class:manage')")
     @PostMapping("/{id}/publish") public ApiResponse<Map<String,Object>> publish(@PathVariable long id){ return ApiResponse.ok(service.publish(CurrentUser.get(),id)); }
     @PreAuthorize("hasAuthority('teaching:class:manage')")
+    @PostMapping("/{id}/close") public ApiResponse<Map<String,Object>> close(@PathVariable long id){ return ApiResponse.ok(service.close(CurrentUser.get(),id)); }
+    @PreAuthorize("hasAuthority('teaching:class:manage')")
     @DeleteMapping("/{id}") public ApiResponse<Void> delete(@PathVariable long id){ service.delete(CurrentUser.get(),id); return ApiResponse.ok(); }
     @PreAuthorize("hasAuthority('teaching:class:manage')")
     @PostMapping("/{id}/roster") public ApiResponse<Void> addStudent(@PathVariable long id,@Valid @RequestBody RosterAddRequest r){ service.addRosterStudent(CurrentUser.get(),id,r.studentId()); return ApiResponse.ok(); }

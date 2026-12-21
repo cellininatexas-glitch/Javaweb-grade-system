@@ -420,7 +420,7 @@ class AdminAndTeachingApiIntegrationTest extends ApiIntegrationTestBase {
     }
 
     @Test
-    @DisplayName("IT-ADMIN-13 发布草稿教学班自动生成 60 人名单，重复发布 409，已发布班不可删除、草稿可删除")
+    @DisplayName("IT-ADMIN-13 教学班发布、关闭、删除规则与名单冻结")
     void publishGeneratesRosterAndDeleteRules() throws Exception {
         String token = adminToken();
         long id = createTeachingClass(token, teachingClassBody("IT-TC-PUB", 80, "20", "30", "50", List.of(1L, 2L)));
@@ -442,12 +442,37 @@ class AdminAndTeachingApiIntegrationTest extends ApiIntegrationTestBase {
                 .andExpect(jsonPath("$.message").value("仅从未录入成绩的草稿教学班可以删除"));
 
         long draftId = createTeachingClass(token, teachingClassBody("IT-TC-DEL", 60, "20", "30", "50", List.of(1L)));
+        mockMvc.perform(post("/api/v1/teaching-classes/" + draftId + "/close").header("Authorization", bearer(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("仅已发布教学班可以关闭"));
         mockMvc.perform(delete("/api/v1/teaching-classes/" + draftId).header("Authorization", bearer(token)))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/teaching-classes/" + draftId).header("Authorization", bearer(token)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(40400))
                 .andExpect(jsonPath("$.message").value("教学班不存在"));
+
+        mockMvc.perform(post("/api/v1/teaching-classes/33/close").header("Authorization", bearer(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("存在 30 条待审核成绩，不能关闭教学班"));
+        mockMvc.perform(post("/api/v1/teaching-classes/" + id + "/close").header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("CLOSED"));
+        mockMvc.perform(post("/api/v1/teaching-classes/" + id + "/close").header("Authorization", bearer(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("仅已发布教学班可以关闭"));
+        mockMvc.perform(post("/api/v1/teaching-classes/" + id + "/roster").header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(body("studentId", 100))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("仅已发布教学班可以维护名单"));
+        mockMvc.perform(delete("/api/v1/teaching-classes/" + id + "/roster/1").header("Authorization", bearer(token)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("仅已发布教学班可以维护名单"));
+        mockMvc.perform(get("/api/v1/teaching-classes").param("status", "CLOSED").param("keyword", "IT-TC-PUB")
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.records[0].status").value("CLOSED"));
     }
 
     @Test
