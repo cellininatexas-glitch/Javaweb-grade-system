@@ -7,7 +7,7 @@ import java.util.Map;
 public class SqlProvider {
     private static String where(QuerySpec q) {
         if (q.conditions.isEmpty()) return "";
-        return " WHERE " + String.join(" AND ", q.conditions);
+        return " WHERE " + String.join(" AND ", q.conditions).replace("<", "&lt;");
     }
     public String selectList(Map<String, Object> p) {
         QuerySpec q = (QuerySpec) p.get("q");

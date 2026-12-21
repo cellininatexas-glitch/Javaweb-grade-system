@@ -105,12 +105,12 @@ public class SystemService {
     }
 
     public List<Map<String, Object>> roles() {
-        return mapper.selectList(QuerySpec.of("r.id,r.code,r.name,r.description,(SELECT COUNT(*) FROM sys_user_role ur WHERE ur.role_id=r.id) AS userCount,(SELECT COUNT(*) FROM sys_role_permission rp WHERE rp.role_id=r.id) AS permissionCount", "sys_role r").order("r.id"));
+        return mapper.selectList(QuerySpec.of("r.id,r.code,r.name,r.description,(SELECT COUNT(*) FROM sys_user_role ur WHERE ur.role_id=r.id) AS userCount,(SELECT COUNT(*) FROM sys_role_permission rp WHERE rp.role_id=r.id) AS permissionCount", "sys_role r").order("r.id").unpaged(500));
     }
 
     public List<Long> rolePermissions(long roleId) {
         if (mapper.findById("sys_role", roleId) == null) throw BusinessException.notFound("角色不存在");
-        return mapper.selectList(QuerySpec.of("permission_id AS permissionId", "sys_role_permission").and("role_id = ?", roleId).order("permission_id")).stream().map(m -> ((Number) m.get("permissionId")).longValue()).toList();
+        return mapper.selectList(QuerySpec.of("permission_id AS permissionId", "sys_role_permission").and("role_id = ?", roleId).order("permission_id").unpaged(500)).stream().map(m -> ((Number) m.get("permissionId")).longValue()).toList();
     }
 
     @Transactional
