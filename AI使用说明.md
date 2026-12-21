@@ -13,8 +13,8 @@
 | 编码代理与工作方式 | OpenAI Codex 桌面编码代理及本项目的前序模型会话：在同一本地工作区中读取/写入项目文件、运行数据库与构建测试命令、编写开发文档和报告草稿，并保留命令输出与 Git 提交历史。 |
 | 具体模型版本 | 会话界面与现有导出中未提供可核验的模型版本号，本文不填写未经核实的版本。如需精确版本，应以工具端原始导出为准。 |
 | 使用时间范围 | 2026-12-21（Asia/Shanghai）的项目推进会话。 |
-| 人工分工 | 项目负责人提供总控提示词、“真实执行、不得编造、未执行必须声明”的红线以及学校/课程信息；AI 负责代码、数据脚本、测试、文档与报告草稿的生成和调试；项目负责人负责目标确认、最终核验、学校模板套版及需要本人账号/环境的操作（Docker、GitHub、浏览器走查、Office/WPS 核验、原始对话导出等）。 |
-| 未使用或无权限的能力 | 无 GitHub 凭据与 `gh` CLI，未执行远程推送；本机无 Docker/WSL2，未实机启动 Compose；学校原版 Word 模板缺失；无完整原始 AI 对话导出；无 LibreOffice。 |
+| 人工分工 | 项目负责人提供总控提示词、“真实执行、不得编造、未执行必须声明”的红线、学校/课程信息与学校原版 Word 模板；AI 负责代码、数据脚本、测试、文档及设计报告套版生成和调试；项目负责人负责目标确认、提供模板、最终人工视觉验收及需要本人账号/环境的操作（Docker、GitHub、WPS 实开、浏览器走查、Office/WPS 核验、原始对话导出等）。 |
+| 未使用或无权限的能力 | 无 GitHub 凭据与 `gh` CLI，未执行远程推送；本机无 Docker/WSL2，未实机启动 Compose；WPS 未实开；无完整原始 AI 对话导出；无 LibreOffice，未用其转换正式 PDF。 |
 
 ## 2. AI 参与的工作与对应文件
 
@@ -28,7 +28,7 @@
 | 前端实现 | Vue 3.5 + TypeScript + Vite 7 + Element Plus + Pinia + ECharts；登录、主布局、基础数据、教学班、成绩录入/审核/查询、变更申请、统计、系统管理、日志、个人中心等页面 | `frontend/src/`（19 个 `.vue` 文件）、`frontend/package-lock.json`、`frontend/vite.config.ts` | `npm ci` 与 `npm run build` 成功；尚未做真实浏览器多分辨率人工走查 |
 | 部署配置 | Dockerfile、Nginx 配置、三服务 `docker-compose.yml`、`.env.example`、部署与排障文档 | `docker-compose.yml`、`backend/Dockerfile`、`frontend/Dockerfile`、`frontend/nginx.conf`、`.env.example`、`docs/05-deployment.md` | 配置已交付；**Compose 实机启动未执行** |
 | 开发日志与文档 | 按阶段记录真实命令、输出、问题、修复与未完成项；说明文档索引与运行步骤 | `docs/dev-log.md`、`README.md`、`docs/validation-output.txt` | 持续维护；最终状态见 `docs/dev-log.md` 阶段 11 |
-| 报告草稿与实开 | 依据真实代码、DDL 与实查数据生成 8 张图并排版 Word 报告草稿（非学校模板）；执行唯一一次 Microsoft Word 自动化实开、更新目录/域、保存并导出 PDF | `outputs/JavaWeb课程设计报告_非学校模板草稿.docx`、`outputs/JavaWeb课程设计报告_非学校模板草稿.pdf` | DOCX 已生成并经 Word 保存为 42 页、1 个目录、135 个域；PDF 导出成功；WPS 未实开、学校原版模板缺失 |
+| 报告套版与 Word 实开 | 依据真实代码、DDL 与实查数据生成 8 张图，并按负责人提供的学校原版 Word 模板套版；执行唯一一次 Microsoft Word 自动化实开，更新目录/域并保存 DOCX | `outputs/JavaWeb课程设计报告.docx` | DOCX 已保存为 42 页、1 个目录、69 个域、16 个表格、8 张内嵌图；COM 原始记录为 `partial`（保存后哈希因占用失败，PDF 导出未尝试）；只读复核 40/40 PASS；WPS 未实开、人工视觉验收待完成；无正式 PDF |
 
 说明：报告中的图 3-1～图 3-5 为**依据代码与 DDL 绘制的示意图，不是真实系统截图**；图 4-1～图 4-3 为根据 `grade_system` 实查数据生成的**数据图表，非系统截图**。系统界面真实截图与浏览器走查尚未完成。
 
@@ -42,8 +42,8 @@
 | 后端构建与自动化测试 | JDK 21.0.10 + Maven 3.9.9 执行 `mvn clean verify -f backend/pom.xml`：**Tests run: 109, Failures: 0, Errors: 0, Skipped: 0，BUILD SUCCESS，总耗时 42.714 s** | `docs/04-test-report.md` 第 4 节；`backend/target/surefire-reports/`（解压复测时生成） |
 | 前端安装与生产构建 | Node v24.19.0 + npm 11.17.0 执行 `npm ci`（147 packages，0 vulnerabilities）与 `npm run build`：vue-tsc 类型检查 + Vite 7.3.8 构建成功，2400 modules，约 10.89 s | `docs/04-test-report.md` 第 5 节 |
 | 源码压缩包解压复测 | 首次源码 ZIP（362,793 字节）解压到全新目录后重导测试库并重跑：后端 **109 tests 全通过（32.403 s）**，前端 **2400 modules 构建成功（10.42 s）** | `docs/04-test-report.md` 第 8 节、`docs/dev-log.md` 阶段 11 |
-| Microsoft Word 自动化实开 | 在最终非学校模板 DOCX 上仅尝试一次：成功打开、重分页、更新 1 个目录与 135 个域、保存并导出 PDF；耗时 25.096 s，42 页，DOCX 1,978,460 字节，PDF 1,658,223 字节 | `docs/dev-log.md` 阶段 10/11；证据记录 `work/word-com-result.txt` |
-| 本地 Git 历史 | 最终本地仓库共 **14 次提交、113 个已跟踪文件**；未执行 GitHub 推送；仓库不含 `target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件 | `git log --stat`、`git ls-files`、`docs/dev-log.md` 阶段 9/11 |
+| Microsoft Word 自动化实开 | 在学校模板正式 DOCX 上仅尝试一次：成功打开、重分页、更新 1 个目录与 69 个域并保存；耗时 21.237 s，42 页，DOCX 1,991,093 字节。保存后计算 SHA-256 时因 Word 仍占用文件报错，外层未尝试 PDF 导出；按要求未重试 | `docs/dev-log.md` 阶段 10/11；原始记录 `work/word-com-result-final.json/.txt`；只读复核 `work/school-report-post-word-check.json/.txt` |
+| 本地 Git 历史 | 最终本地仓库提交后为 **15 次提交、113 个已跟踪文件**；未执行 GitHub 推送；仓库不含 `target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件 | `git log --stat`、`git ls-files`、`docs/dev-log.md` 阶段 9/11 |
 
 注：上述“42.714 s”“10.89 s”是构建/测试执行耗时，**不是**万级性能压测结论；开发期完整命令日志保存在工作区 `work/`，不进入小于 2MB 的源码压缩包，仓库内以 `docs/04-test-report.md`、`docs/validation-output.txt` 与 Git 历史留痕。
 
@@ -61,12 +61,12 @@
 | 8 | Excel 导出 | 在系统中导出成绩明细/个人成绩单/统计报表，用 Office 或 WPS 实际打开核对中文文件名、表头、列宽、冻结首行与数据一致性 | **未执行**（已验证导出文件为合法 XLSX ZIP 结构与字段，但未在 Office/WPS 实开） |
 | 9 | Docker Compose 实机验证 | 在具备 Docker Desktop/WSL2 的机器上按 `docs/05-deployment.md` 第 4 节执行 `docker compose up -d --build`、健康检查、接口冒烟、全新卷初始化、重启与日志无 ERROR 检查，并回传输出/截图 | **未执行**（本机无 Docker/WSL2 与管理员权限） |
 | 10 | GitHub 远程仓库 | 按 `docs/dev-log.md` 阶段 9 创建远程仓库并推送；确认无 `target/node_modules/dist/.env`、无真实密钥，并回填仓库 URL | **未执行**（无 GitHub 凭据与 `gh`） |
-| 11 | 学校模板套版与报告校对 | 取得学校原版模板后迁移封面、页眉、目录与格式；在 Word/WPS 中人工核对分页、图表清晰度、无乱码/空白页与图号/表号引用 | 已完成唯一一次 Microsoft Word 自动化实开（42 页，目录/域已更新，PDF 导出成功）；**学校原版模板仍缺失、WPS 未实开、人工视觉验收待负责人完成** |
+| 11 | 学校模板报告与人工复核 | 在 Word/WPS 中人工核对分页、图表清晰度、无乱码/空白页与图号/表号引用 | 已完成学校原版模板套版、唯一一次 Word 自动化保存（42 页，目录/域已更新）与只读结构复核 40/40 PASS；**WPS 未实开、人工视觉验收待负责人完成；PDF 导出未尝试** |
 | 12 | AI 原始对话记录 | 从 DeepSeek Harness / Codex 等工具端导出完整原始对话并按时间顺序保存；如体积过大作为独立文件提交并说明位置 | **未提供**（见第 4 节） |
 
 ### 3.3 AI 未完成或不能替代人工的部分
 
-- 需要真实外部环境或凭据的操作：Docker Compose 实机启动、GitHub 推送、学校原版模板套版、WPS 实开、真实浏览器多分辨率走查、Office/WPS 实开 XLSX、万级性能专项压测、完整 AI 原始对话导出。
+- 需要真实外部环境或凭据的操作：Docker Compose 实机启动、GitHub 推送、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查、Office/WPS 实开 XLSX、万级性能专项压测、完整 AI 原始对话导出。
 - 需要本人掌握的内容：项目负责人应能解释核心代码、权限与数据范围、成绩公式/GPA、状态机与变更审批、事务与乐观锁、数据库约束与索引，并能现场修改业务规则；AI 的生成与测试不能替代本人理解。
 - AI 生成内容存在遗漏或错误的风险：本项目以真实命令输出、测试报告、数据库校验与 Git 历史作为证据；未实际执行的事项均在文档与报告中明确标注为“未执行”或“遗留”，不作通过结论。
 
@@ -98,9 +98,9 @@
 | 业务规则补齐 | 教学班关闭条件、关闭后名单/成绩冻结、草稿删除条件通过 对应历史提交 补齐；同一成绩至多一条待审变更申请由 `pending_score_id` 生成列 + 唯一索引保证（对应历史提交）。 |
 | 本机数据库环境 | 3306 端口被系统进程占用，便携 MySQL 改用 3307；PowerShell 调用 `mysql.exe` 的 `-h` 参数解析异常，改用 `--host=127.0.0.1 --port=3307`；详见 `docs/dev-log.md` 阶段 0。 |
 | 测试库污染 | 后端集成测试使用真实 MySQL 测试库 `grade_system_test` 并会改动数据，重跑前须重导 `01_schema.sql` 与 `02_seed.sql`；演示库 `grade_system` 与测试库分离。 |
-| 缺失环境与凭据 | 本机无 Docker/WSL2、无 GitHub 凭据与 `gh`、无学校原版模板、无 LibreOffice；相关事项已逐项标注“未执行/未提供”，未声称已完成。 |
+| 缺失环境与凭据 | 本机无 Docker/WSL2、无 GitHub 凭据与 `gh`、无 LibreOffice；学校原版模板后由负责人提供并已用于正式报告，但 WPS 未实开、人工视觉验收与正式 PDF 导出未完成；相关事项已逐项标注“未执行/未提供”，未声称已完成。 |
 | 图表与截图真实性 | 报告中的 8 张图均为示意图或真实数据图表，**没有冒充系统运行截图**；真实浏览器多分辨率走查与截图待负责人补做。 |
-| 报告版式 | 当前报告为“非学校模板草稿（未获得学校原版模板）”；已完成唯一一次 Microsoft Word 自动化实开，成功更新 1 个目录与 135 个域、保存为 42 页并导出 PDF。学校原版模板仍缺失、WPS 未实开，模板下发后需重新套版并由负责人人工核对视觉分页。 |
+| 报告版式 | 正式报告已按学校原版模板套版，并经唯一一次 Microsoft Word 自动化实开更新 1 个目录与 69 个域后保存为 42 页；只读结构复核 40/40 PASS。原始 COM 记录为 `partial`：保存后哈希因文件占用报错，PDF 导出未尝试，按要求未重试。WPS 未实开、人工视觉验收待负责人完成。 |
 | 性能结论边界 | 当前成绩 1428 条；整轮 Maven 测试与前端构建耗时不能作为万级性能压测结论，1 万条成绩专项压测尚未执行。 |
 | AI 自身局限 | AI 可能产生看似合理但未经运行验证的代码或叙述；本项目坚持“真实执行并留痕、未执行如实声明”，但正式提交前仍应由项目负责人独立复核并承担最终责任。 |
 
@@ -108,12 +108,13 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 源代码、SQL 与本地 Git 仓库 | 已完成 | 最终本地仓库 14 次提交、113 个已跟踪文件；最终源码 ZIP 约为 374.5 KB（约 0.37 MB），严格小于 2,000,000 字节；未推送 GitHub |
+| 源代码、SQL 与本地 Git 仓库 | 已完成 | 最终本地仓库 15 次提交、113 个已跟踪文件；最终源码 ZIP 由最终提交的 `git archive` 重建，交付前实测严格小于 2,000,000 字节；未推送 GitHub |
 | 数据库完整性校验 | 已完成 | MySQL 8.4.10 实库 **48/48 PASS** |
 | 后端自动化测试 | 已完成 | **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS** |
 | 前端生产构建 | 已完成 | `npm ci` 0 vulnerabilities；`npm run build` 成功 |
 | 源码 ZIP 解压复测 | 已完成 | 首次源码包解压到全新目录：后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）；详见 `docs/04-test-report.md` 第 8 节 |
-| 设计报告（Word） | 非学校模板草稿；Word 自动化实开成功 | 文件封面显著标注
+| 设计报告（Word） | 学校原版模板正式 DOCX 已生成；只读复核 40/40 PASS | `outputs/JavaWeb课程设计报告.docx`，1,991,093 字节；Word COM 已保存为 42 页、1 个目录、69 个域、16 个表格、8 张内嵌图；COM 原始记录为 `partial`（保存后哈希因占用失败，PDF 未尝试），未重试；WPS 未实开、人工视觉验收待确认 |
+| 设计报告正式 PDF | **未生成** | COM 记录 `pdf_status=not_attempted`、`pdf_exists=false`；按要求未重试，也未调用 LibreOffice |
 | Docker Compose 实机启动 | **未执行** | 本机无 Docker/WSL2；配置与复现步骤已交付 |
 | GitHub 远程推送 | **未执行** | 无凭据/gh；本地 Git 历史完整 |
 | 完整 AI 原始对话导出 | **未提供** | 见第 4 节；不以精选对话冒充 |
@@ -123,4 +124,4 @@
 
 ---
 
-> 本文与 `docs/dev-log.md`、`docs/04-test-report.md`、`README.md` 共同构成 AI 使用与真实验证的说明材料。若项目负责人后续补做 Docker、GitHub、浏览器走查、Office/WPS 实开、学校模板套版或原始对话导出，请同步更新本表与对应证据文件，避免文档与实际状态不一致。
+> 本文与 `docs/dev-log.md`、`docs/04-test-report.md`、`README.md` 共同构成 AI 使用与真实验证的说明材料。若项目负责人后续补做 Docker、GitHub、浏览器走查、Office/WPS 实开、WPS 报告检查与人工视觉验收、正式 PDF 导出或原始对话导出，请同步更新本表与对应证据文件，避免文档与实际状态不一致。

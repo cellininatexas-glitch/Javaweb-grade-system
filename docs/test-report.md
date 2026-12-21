@@ -14,7 +14,7 @@
 | 前端依赖安装与生产构建 | `npm ci` → `npm run build`（Node 24.19.0 / npm 11.17.0） | **0 vulnerabilities；vue-tsc + vite 构建成功，2400 modules，10.89 s** | 本文第 5 节、`frontend/dist/` |
 | 源码压缩包解压复测 | 首次源码 ZIP 解压到全新目录后重导测试库并重跑后端测试与前端构建 | **后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）**；最终包校验见第 8 节 | 本文第 8 节、`docs/dev-log.md` 阶段 11 |
 
-**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、GitHub 远程推送。详见第 7 节。
+**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、GitHub 远程推送、WPS 实开报告与人工视觉验收、正式 PDF 导出。详见第 7 节。
 
 ## 2. 测试环境
 
@@ -233,7 +233,7 @@ vite v7.3.8 building client environment for production...
 | 11 | PowerShell 调用 mysql 的 `-h127.0.0.1` 写法异常 | 改用长参数 `--host=127.0.0.1 --port=3307` | 已解决 |
 | 12 | 正式库/测试库被测试数据污染 | 最终重导 `grade_system` 与 `grade_system_test`，校验 48/48；约定重跑测试前重导测试库 | 已解决，见第 3 节 |
 | 13 | Docker Compose 无法在本机实机验证 | 本机无 Docker/WSL2 且无管理员权限安装；交付完整配置与复核步骤，并全程标注“未实机验证” | **遗留（环境限制）** |
-| 14 | 学校原版 Word 模板缺失 | 本机未检索到《Java Web 课程设计报告模板 .docx》；交付按第 11 节规范排版的“非学校模板草稿”并显著标注；Word 自动化实开结果见第 8 节 | **遗留（需项目负责人提供模板）** |
+| 14 | 学校原版 Word 模板提供较晚 | 阶段 0 未检索到模板；后续负责人提供《Java Web 课程设计报告模板 .docx》，已按原版模板构建正式 DOCX 并完成只读结构复核（40/40 PASS）；Word 自动化实开结果见第 8 节 | **套版已解决；WPS 实开、人工视觉验收与正式 PDF 导出仍待完成** |
 | 15 | 无完整原始 AI 对话导出 | 多工具/多轮会话记录未以原始 Markdown 形式保存；`AI使用说明.md` 如实说明，不伪造对话 | **遗留（需从对应工具导出后补入）** |
 
 ## 7. 未执行项与限制声明
@@ -246,7 +246,7 @@ vite v7.3.8 building client environment for production...
 | Office/WPS 实际打开导出的 XLSX | **未执行** | 已验证导出为合法 XLSX ZIP 结构及内容字段；未在 Office/WPS 中实开 |
 | 截图（系统界面） | **未提供** | 未获得真实浏览器截图；报告中的统计图为 MySQL 真实数据生成的“数据图表，非系统截图”，不冒充界面截图 |
 | GitHub 推送与公开仓库链接 | **未执行** | 本机无 `gh` CLI 与凭据；本地 Git 提交完整，推送命令见 `docs/dev-log.md` 阶段 9 与 `docs/05-deployment.md` 第 5 节 |
-| Word/WPS 学校模板定稿与人工视觉验收 | **未完成（模板缺失）** | 已在非学校模板草稿上完成唯一一次 Microsoft Word 自动化打开、更新目录/域、保存与 PDF 导出（42 页）；WPS 未实开，学校模板下发后仍需重新套版并人工核对 |
+| Word/WPS 报告实开、人工视觉验收与正式 PDF | **部分完成** | 正式 DOCX 已完成学校原版模板套版、唯一一次 Microsoft Word 自动化打开、更新目录/域并保存（42 页；原始记录 `partial`：保存后哈希因文件占用失败，PDF 导出未尝试，未重试）；只读结构复核 40/40 PASS；WPS 未实开，人工视觉验收待负责人完成，当前无正式 PDF |
 | P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
 
 ## 8. 源码压缩包解压复测与最终 Word 实开核验
@@ -261,7 +261,7 @@ vite v7.3.8 building client environment for production...
 
 本次命令输出保存在工作区 `work\verify-zip-20261221-mvn.log`、`work\verify-zip-20261221-npm-ci.log`、`work\verify-zip-20261221-npm-build.log`（不进入源码 ZIP）。最终源码包由最终提交的 `git archive` 生成，并在交付前复核大小严格小于 2,000,000 字节、关键成员完整且无构建产物/密钥。
 
-最终报告 DOCX 只在 Microsoft Word COM 自动化中尝试了一次，并成功完成打开、重分页、更新目录与域、保存及 PDF 导出：`status=SUCCESS`，耗时 **25.096 s**，`page_count=42`，`toc_count=1`，`field_count=135`；保存后 DOCX 为 **1,978,460 字节**，导出 PDF 为 **1,658,223 字节**。尝试记录见 `work\word-com-result.txt`，未重试。由于学校原版模板缺失且 WPS 未实开，该结果不等同于学校模板定稿或人工视觉验收。
+正式报告 DOCX 已按学校原版模板《Java Web 课程设计报告模板 .docx》套版，并只在 Microsoft Word COM 自动化中尝试一次：成功打开、重分页、更新 1 个目录与 69 个域并保存 DOCX。原始记录 `work/word-com-result-final.json/.txt` 为 `status=partial`、`docx_saved=true`，耗时 **21.237 s**，`page_count=42`，`toc_count=1`，`field_count=69`（模板 ADDIN 1 + TOC 1 + PAGEREF 67），`table_count=16`，`inline_shapes=8`，`word_version=16.0`；保存后正式 DOCX 为 **1,991,093 字节**，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`。保存成功后脚本在 Word 仍占用文件时计算哈希，触发文件占用异常，外层捕获后未执行 PDF 导出：`pdf_status=not_attempted`、`pdf_exists=false`。按要求未重试，也未调用 LibreOffice。另对 DOCX 执行只读结构复核，`work/school-report-post-word-check.json/.txt` 为 **40/40 PASS**，确认目录缓存正文页码 1–36、67 个标题/目录项/书签/PAGEREF、16 个表格、8 张内嵌图与对应图注、无占位符等；WPS 未实开，人工视觉验收仍待负责人完成，当前没有正式 PDF。
 
 ## 9. 结论
 
@@ -269,5 +269,5 @@ vite v7.3.8 building client environment for production...
 - 后端 `mvn clean verify` 在本机完成一次干净构建：109 个测试全部通过（0 失败、0 错误、0 跳过），可执行 jar 打包成功。
 - 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
 - 首次源码 ZIP 解压到全新目录后的复测通过：后端 109 tests 全通过（Maven 32.403 s），前端 2400 modules 构建成功（Vite 10.42 s）。
-- 非学校模板报告草稿完成唯一一次 Microsoft Word 自动化实开：成功打开、更新 1 个目录与 135 个域、保存为 42 页并导出 PDF；WPS 未实开，学校模板仍缺失。
-- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开与 GitHub 推送已逐项声明，不构成本报告的通过结论。
+- 正式报告已按学校原版模板套版并生成 Word 文件：唯一一次 Microsoft Word 自动化实开成功更新 1 个目录与 69 个域并保存为 42 页，只读结构复核 40/40 PASS；原始 COM 记录为 `partial`（保存后哈希因文件占用失败，PDF 导出未尝试），按要求未重试；WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。
+- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开、GitHub 推送、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。
