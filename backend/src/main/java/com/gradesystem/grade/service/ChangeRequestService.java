@@ -28,7 +28,7 @@ public class ChangeRequestService {
     private final DynamicSqlMapper mapper;
     @Value("${app.upload-dir:./uploads}") private String uploadDir;
 
-    private static final String SELECT = "cr.id,cr.score_id AS scoreId,cr.teaching_class_id AS teachingClassId,tc.code AS teachingClassCode,cr.student_id AS studentId,st.student_no AS studentNo,st.name AS studentName,co.code AS courseCode,co.name AS courseName,cr.applicant_id AS applicantId,cr.applicant_name AS applicantName,cr.old_usual_score AS oldUsualScore,cr.old_midterm_score AS oldMidtermScore,cr.old_final_score AS oldFinalScore,cr.old_total_score AS oldTotalScore,cr.old_mark AS oldMark,cr.new_usual_score AS newUsualScore,cr.new_midterm_score AS newMidtermScore,cr.new_final_score AS newFinalScore,cr.new_total_score AS newTotalScore,cr.new_mark AS newMark,cr.reason,cr.attachment_name AS attachmentName,cr.status,cr.review_comment AS reviewComment,cr.reviewer_name AS reviewerName,cr.reviewed_at AS reviewedAt,cr.created_at AS createdAt";
+    private static final String SELECT = "cr.id,cr.score_id AS scoreId,cr.teaching_class_id AS teachingClassId,tc.code AS teachingClassCode,tc.teacher_id AS teacherId,cr.student_id AS studentId,st.student_no AS studentNo,st.name AS studentName,co.code AS courseCode,co.name AS courseName,cr.applicant_id AS applicantId,cr.applicant_name AS applicantName,cr.old_usual_score AS oldUsualScore,cr.old_midterm_score AS oldMidtermScore,cr.old_final_score AS oldFinalScore,cr.old_total_score AS oldTotalScore,cr.old_mark AS oldMark,cr.new_usual_score AS newUsualScore,cr.new_midterm_score AS newMidtermScore,cr.new_final_score AS newFinalScore,cr.new_total_score AS newTotalScore,cr.new_mark AS newMark,cr.reason,cr.attachment_name AS attachmentName,cr.status,cr.review_comment AS reviewComment,cr.reviewer_name AS reviewerName,cr.reviewed_at AS reviewedAt,cr.created_at AS createdAt";
     private static final String FROM = "score_change_request cr JOIN teaching_class tc ON tc.id=cr.teaching_class_id JOIN student st ON st.id=cr.student_id JOIN course co ON co.id=tc.course_id";
 
     public PageResult<Map<String, Object>> list(LoginUser u, int page, int size, String status, String keyword, Long semesterId, Long tcId, Long studentId) {
@@ -222,3 +222,4 @@ public class ChangeRequestService {
     private String blankToBlank(String s, String fallback) { return s == null || s.isBlank() ? fallback : s.trim(); }
     private record StoredAttachment(String originalName, String relativePath, Path absolutePath) { }
 }
+
