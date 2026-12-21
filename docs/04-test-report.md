@@ -12,7 +12,7 @@
 | 数据库重导与 48 项完整性校验 | 便携 MySQL 8.4.10 实库执行 `sql/01_schema.sql` → `02_seed.sql` → `03_validate.sql` | **48 / 48 PASS，FAIL = 0** | `docs/validation-output.txt`、本文第 3 节 |
 | 后端自动化测试（单元 + 真实 MySQL 接口集成） | `mvn clean verify -f backend/pom.xml`（JDK 21.0.10 / Maven 3.9.9） | **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，42.714 s** | 本文第 4 节、`backend/target/surefire-reports/` |
 | 前端依赖安装与生产构建 | `npm ci` → `npm run build`（Node 24.19.0 / npm 11.17.0） | **0 vulnerabilities；vue-tsc + vite 构建成功，2400 modules，10.89 s** | 本文第 5 节、`frontend/dist/` |
-| 源码压缩包解压复测 | 解压交付 ZIP 到全新目录后重跑后端测试与前端构建 | 见本文第 8 节（最终打包后执行并回填） | 本文第 8 节 |
+| 源码压缩包解压复测 | 首次源码 ZIP 解压到全新目录后重导测试库并重跑后端测试与前端构建 | **后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）**；最终包校验见第 8 节 | 本文第 8 节、`docs/dev-log.md` 阶段 11 |
 
 **未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、GitHub 远程推送。详见第 7 节。
 
@@ -233,7 +233,7 @@ vite v7.3.8 building client environment for production...
 | 11 | PowerShell 调用 mysql 的 `-h127.0.0.1` 写法异常 | 改用长参数 `--host=127.0.0.1 --port=3307` | 已解决 |
 | 12 | 正式库/测试库被测试数据污染 | 最终重导 `grade_system` 与 `grade_system_test`，校验 48/48；约定重跑测试前重导测试库 | 已解决，见第 3 节 |
 | 13 | Docker Compose 无法在本机实机验证 | 本机无 Docker/WSL2 且无管理员权限安装；交付完整配置与复核步骤，并全程标注“未实机验证” | **遗留（环境限制）** |
-| 14 | 学校原版 Word 模板缺失 | 本机未检索到《Java Web 课程设计报告模板 .docx》；交付按第 11 节规范排版的“非学校模板草稿”并显著标注 | **遗留（需项目负责人提供模板）** |
+| 14 | 学校原版 Word 模板缺失 | 本机未检索到《Java Web 课程设计报告模板 .docx》；交付按第 11 节规范排版的“非学校模板草稿”并显著标注；Word 自动化实开结果见第 8 节 | **遗留（需项目负责人提供模板）** |
 | 15 | 无完整原始 AI 对话导出 | 多工具/多轮会话记录未以原始 Markdown 形式保存；`AI使用说明.md` 如实说明，不伪造对话 | **遗留（需从对应工具导出后补入）** |
 
 ## 7. 未执行项与限制声明
@@ -246,15 +246,28 @@ vite v7.3.8 building client environment for production...
 | Office/WPS 实际打开导出的 XLSX | **未执行** | 已验证导出为合法 XLSX ZIP 结构及内容字段；未在 Office/WPS 中实开 |
 | 截图（系统界面） | **未提供** | 未获得真实浏览器截图；报告中的统计图为 MySQL 真实数据生成的“数据图表，非系统截图”，不冒充界面截图 |
 | GitHub 推送与公开仓库链接 | **未执行** | 本机无 `gh` CLI 与凭据；本地 Git 提交完整，推送命令见 `docs/dev-log.md` 阶段 9 与 `docs/05-deployment.md` 第 5 节 |
+| Word/WPS 学校模板定稿与人工视觉验收 | **未完成（模板缺失）** | 已在非学校模板草稿上完成唯一一次 Microsoft Word 自动化打开、更新目录/域、保存与 PDF 导出（42 页）；WPS 未实开，学校模板下发后仍需重新套版并人工核对 |
 | P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
 
-## 8. 源码压缩包解压复测
+## 8. 源码压缩包解压复测与最终 Word 实开核验
 
-（待最终打包后执行并回填真实命令与输出；本节将在源码 ZIP 生成并解压到干净目录后补充。）
+在最终文档回填前，对当时仓库 HEAD 使用 `git archive --format=zip --prefix=grade-system/ -o ... HEAD` 生成首次完整源码包：**362,793 字节**，解压后为 112 个实际文件（ZIP 条目 155 个，含目录条目）。包内包含 `sql/01_schema.sql`、`sql/02_seed.sql`、`sql/03_validate.sql`；不含 `.git/`、`target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件。最终文档提交后再次归档并复核字节数、关键成员与禁止路径。
+
+首次源码包解压到全新目录 `work\verify-zip-20261221\grade-system\` 后的实测结果如下：
+
+1. 使用便携 MySQL 8.4.10（`127.0.0.1:3307`）从解压包内 SQL 重新导入 `grade_system_test`：`01_schema.sql`、`02_seed.sql` 均成功，19 张表、240 名学生、1428 条成绩。
+2. 在解压目录执行 `mvn clean verify -f backend/pom.xml`（JDK 21.0.10 / Maven 3.9.9）：**Tests run: 109, Failures: 0, Errors: 0, Skipped: 0；BUILD SUCCESS；Maven 统计总耗时 32.403 s，可执行 jar 打包成功**。
+3. 在解压目录 `frontend` 执行 `npm ci`：147 packages，0 vulnerabilities；执行 `npm run build`：**2400 modules transformed，vue-tsc + vite build 成功，Vite 报告 10.42 s**。
+
+本次命令输出保存在工作区 `work\verify-zip-20261221-mvn.log`、`work\verify-zip-20261221-npm-ci.log`、`work\verify-zip-20261221-npm-build.log`（不进入源码 ZIP）。最终源码包由最终提交的 `git archive` 生成，并在交付前复核大小严格小于 2,000,000 字节、关键成员完整且无构建产物/密钥。
+
+最终报告 DOCX 只在 Microsoft Word COM 自动化中尝试了一次，并成功完成打开、重分页、更新目录与域、保存及 PDF 导出：`status=SUCCESS`，耗时 **25.096 s**，`page_count=42`，`toc_count=1`，`field_count=135`；保存后 DOCX 为 **1,978,460 字节**，导出 PDF 为 **1,658,223 字节**。尝试记录见 `work\word-com-result.txt`，未重试。由于学校原版模板缺失且 WPS 未实开，该结果不等同于学校模板定稿或人工视觉验收。
 
 ## 9. 结论
 
 - 数据库脚本在 MySQL 8.4.10 上从零重导成功，48 项完整性校验全部通过（48/48 PASS，FAIL = 0）。
 - 后端 `mvn clean verify` 在本机完成一次干净构建：109 个测试全部通过（0 失败、0 错误、0 跳过），可执行 jar 打包成功。
 - 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
+- 首次源码 ZIP 解压到全新目录后的复测通过：后端 109 tests 全通过（Maven 32.403 s），前端 2400 modules 构建成功（Vite 10.42 s）。
+- 非学校模板报告草稿完成唯一一次 Microsoft Word 自动化实开：成功打开、更新 1 个目录与 135 个域、保存为 42 页并导出 PDF；WPS 未实开，学校模板仍缺失。
 - 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开与 GitHub 推送已逐项声明，不构成本报告的通过结论。

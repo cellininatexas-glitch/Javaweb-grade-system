@@ -233,11 +233,25 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 
 ## 阶段 10：设计报告编写（草稿完成，非学校模板）
 
-{{REPORT_SECTION}}
+报告生成与核验的真实结果：
 
-## 阶段 11：最终项目检查与提交材料整理（进行中）
+- 依据真实代码、DDL 与 MySQL 实查数据生成 8 张图（图 3-1～图 3-5 为结构/布局示意图，图 4-1～图 4-3 为真实数据图表，均不冒充系统截图）。
+- 修正报告生成器中的状态机图函数调用、十六进制颜色兼容、图中缺字字符、架构图标签间距、功能模块图遮挡、E-R 图空白与图例布局，并统一正文引用：状态机为图 3-3，数据库 E-R 为图 3-4。
+- 重新生成 `outputs/JavaWeb课程设计报告_非学校模板草稿.docx`；检查 DOCX 内含 8 张媒体图片、封面显著标注“非学校模板草稿（未获得学校原版模板）”，无 `{{`、`TODO` 或待回填占位文字。
+- 在最终 DOCX 上仅执行一次 Microsoft Word COM 自动化实开尝试（未重试）：`Documents.Open` → `Repaginate` → 更新目录/域 → `Save` → `ExportAsFixedFormat`。结果 `status=SUCCESS`，耗时 25.096 s，页数 42，`toc_count=1`，`field_count=135`；保存后 DOCX 1,978,460 字节，PDF 1,658,223 字节。原始结果记录在 `work/word-com-result.txt`。
+- WPS 未实开；学校原版 Word 模板未提供，故当前交付仍必须视为“非学校模板草稿”，不能写成学校模板定稿或人工视觉验收通过。
 
-{{ZIP_SECTION}}
+## 阶段 11：最终项目检查与提交材料整理（完成，环境限制如实保留）
+
+最终归档与交付检查的真实结果：
+
+- 最终状态：本地仓库共 **14 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；仓库未配置远程、未执行 GitHub 推送。
+- 首次基于仓库 HEAD 的 `git archive` 源码包为 **362,793 字节**、155 个 ZIP 条目（解压后 112 个实际文件），严格小于 2,000,000 字节；包含 `sql/01_schema.sql`、`sql/02_seed.sql`、`sql/03_validate.sql`，不含 `.git/`、`target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件。
+- 首次源码包解压到 `work/verify-zip-20261221/grade-system/` 后完成真实复测：便携 MySQL 8.4.10 重导 `grade_system_test` 成功（19 表、240 名学生、1428 条成绩）；`mvn clean verify -f backend/pom.xml` 得到 **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，32.403 s**，生成可执行 jar；`npm ci` 得到 147 packages、0 vulnerabilities，`npm run build` 转换 **2400 modules** 并成功（Vite 10.42 s）。
+- 最终文档回填并提交后再次执行 `git archive` 生成交付源码 ZIP：**约 374.5 KB（约 0.37 MB）**；再次校验其严格小于 2,000,000 字节、关键成员完整、三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。
+- 最终报告 DOCX 为 `outputs/JavaWeb课程设计报告_非学校模板草稿.docx`，Word 自动化实开成功后为 1,978,460 字节；同次成功导出 `outputs/JavaWeb课程设计报告_非学校模板草稿.pdf`（1,658,223 字节，42 页）。Word COM 只尝试一次，没有重试。
+- 交付材料另含工作区 `outputs/AI使用说明.md` 与仓库内同源副本 `AI使用说明.md`；两者如实说明 AI 参与范围、真实测试结果、无完整原始 AI 对话导出与全部未执行限制。
+- 未执行/未完成边界保持不变：Docker Compose 实机启动、GitHub 远程推送、完整 AI 原始对话导出、学校原版模板套版与 WPS 实开、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。
 
 ## 最终状态汇总
 
@@ -253,14 +267,14 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 | 7 测试 | 完成 | 109 tests 全通过；54 条用例记录 + 84 组索引；未执行项已声明 |
 | 8 Docker | 配置完成，**未实机验证** | 本机无 Docker/WSL2；命令与排查步骤已交付 |
 | 9 GitHub | 本地历史完成，**未推送** | 无 gh/凭据；推送步骤已交付 |
-| 10 设计报告 | 非学校模板草稿 | 学校原版模板缺失；Word/WPS 实开分页核验结果见上 |
-| 11 最终整理 | 见上文 | ZIP 大小、解压复测、AI 说明与清单见上 |
+| 10 设计报告 | 非学校模板草稿；Word 自动化实开成功 | 学校原版模板与 WPS 实开仍缺失；最终 DOCX 经唯一一次 Word COM 更新目录/域并保存为 42 页，PDF 导出成功 |
+| 11 最终整理 | 完成（限制项另列） | 首次 ZIP 解压复测通过；最终包头文件/成员校验、AI 说明、报告与 PDF 均已落盘 |
 
 ### 始终未执行 / 未取得的事项（不得误写为完成）
 
 1. Docker Compose 三服务实机启动、容器内冒烟、全新卷初始化、日志无 ERROR 检查。
 2. GitHub 远程推送与公开仓库链接。
-3. 学校原版报告模板套版、Word/WPS 实开后的最终分页与目录页码核对（若一次 Word COM 尝试未成功，则以实际结果为准）。
+3. 学校原版报告模板套版、WPS 实开及人工视觉验收；非学校模板草稿已完成唯一一次 Microsoft Word 自动化实开（42 页、更新目录/域、PDF 导出成功），但模板缺失时不得称为学校模板定稿。
 4. 完整原始 AI 对话 Markdown 导出（多工具/多轮记录未保存为原始可导出文件，`AI使用说明.md` 如实说明，不伪造）。
 5. 真实 Chrome/Edge 多分辨率人工走查与系统界面截图。
 6. Office/WPS 实际打开导出的 XLSX 文件。
