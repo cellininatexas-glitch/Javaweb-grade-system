@@ -217,7 +217,7 @@
 | 完整性 | 事务、外键/唯一/CHECK、乐观锁 | 19 表约束 + 事务 + `version` 字段；48 项 SQL PASS，集成测试复核 | 已验证 |
 | 可维护性 | 分层清晰、统一响应/异常、文档完整 | Controller/Service/Mapper/DTO 分层，统一 `ApiResponse`，文档与开发日志 | 已验证（构建与静态检查） |
 | 兼容性 | Excel 可被 Office/WPS 打开；主流浏览器 | POI 导出文件由自动化断言响应头/内容类型/工作簿结构；未人工用 Office/WPS 实开核验 | **未执行 Office/WPS 实开** |
-| 可部署性 | Docker Compose 三服务健康可访问 | `Dockerfile`×2、`nginx.conf`、`docker-compose.yml`、`.env.example` 已生成；本机无 Docker/WSL，未实机启动 | **未实机验证** |
+| 可部署性 | Docker Compose 三服务健康可访问 | `Dockerfile`×2、`nginx.conf`、`docker-compose.yml`、`.env.example` 已生成；2026-12-22 在 Docker Engine 29.10.2 + Compose v5.8.1 上实机验证：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS，`restart`/`down` 保留卷/`down -v` 空卷/最终重建通过，最终日志 0 ERROR；Nginx 安全响应头继承缺陷已修复 | **已验证（Docker Compose 实机）** |
 
 ## 6. 系统边界与未实现项
 
@@ -234,4 +234,4 @@
 3. 三角色可登录且菜单/接口权限符合矩阵；越权返回 403/404，未登录 401。
 4. 教师可完成“录入 → 保存草稿 → 提交 → 被退回 → 修改 → 再提交 → 通过”；已通过成绩可完成“发起变更 → 审批通过 → 成绩更新 → 审计留痕”。
 5. 统计、GPA、Excel 导出与数据库数据一致。
-6. 最终测试报告只记录真实执行结果；Docker、万级性能、真实浏览器手工走查、Office/WPS 实开与 GitHub 推送如未执行必须明确标注未执行。
+6. 最终测试报告只记录真实执行结果；Docker Compose 实机验证已于 2026-12-22 完成并通过，GitHub 推送已完成；万级性能、真实浏览器手工走查、Office/WPS 实开、WPS 实开与正式 PDF 导出等如未执行必须明确标注未执行。

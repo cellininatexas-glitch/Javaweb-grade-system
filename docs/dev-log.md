@@ -2,7 +2,7 @@
 
 > 项目：大学成绩管理系统（《Java Web 应用》课程设计）  
 > 负责人：课程设计项目组｜指导教师：课程指导教师  
-> 学年学期：2026—2027 学年第一学期｜记录日期：2026-12-21（Asia/Shanghai）  
+> 学年学期：2026—2027 学年第一学期｜记录日期：2026-12-21；Docker 实机验证与文档回填：2026-12-22（Asia/Shanghai）  
 > 说明：本日志只记录**实际执行过**的命令、真实输出与真实问题；未执行事项明确标注“未执行”。所有演示数据、账号与姓名均为课程演示用途的虚构数据。
 
 ## 阶段 0：环境准备（2026-12-21）
@@ -30,7 +30,7 @@ Get-Location
 | pnpm | `pnpm -v` | `12.5.1` | 可用但本项目不使用，避免双包管理器锁文件混用 |
 | Git | `git --version` | `git version 2.55.0.windows.3` | 可用 |
 | Git 身份 | `git config --global user.name/email` | 未配置（全局 config 不可读） | 仓库内使用**本地**配置（Project Maintainer / maintainer@users.noreply.github.com），不写全局配置 |
-| Docker | `Get-Command docker` → 缺失；`wsl --status` | Docker 未安装；WSL 未安装（提示需 `wsl --install`，需管理员并重启） | **本机无法实测 Docker**；当前会话非管理员，不能安装。阶段 8 生成真实部署文件与操作步骤，验证状态如实标注为“未在本机执行” |
+| Docker | `Get-Command docker` → 缺失；`wsl --status` | 开发阶段当时 Docker 未安装；WSL 未安装（提示需 `wsl --install`，需管理员并重启） | 开发阶段当时无法实测 Docker；阶段 8 先生成部署文件与操作步骤并如实标注“未执行”。后续由项目负责人启用并重启 Docker Desktop，2026-12-22 已补齐实机验证（见阶段 8） |
 | gh CLI | `Get-Command gh` → 缺失 | 无 | 开发阶段本机无 `gh`；阶段 9 先完成本地 Git 历史，后续由负责人添加仓库 Deploy Key 后改用 SSH 完成远程推送（未使用 `gh`） |
 | MySQL | `Get-Command mysql` → 缺失 | 系统未安装 MySQL 客户端/服务端；3306 端口已被系统受保护进程占用 | 在工作区自行部署 **MySQL 8.4.10 便携版**（见 0.3） |
 | Python | `python --version` | `3.10.5`，已装 `python-docx 1.2.0`、`openpyxl 3.1.5`、`matplotlib 3.10.9`、`pillow 12.3.0`、`lxml 6.1.3`、`requests 2.34.2` | 用于种子数据生成、报告草稿与辅助校验 |
@@ -40,7 +40,7 @@ Get-Location
 
 **缺失项与处理方式**
 
-1. **Docker Desktop / WSL2**：需要管理员权限安装并重启，交由项目负责人执行：
+1. **Docker Desktop / WSL2**（历史记录，后续已完成）：开发阶段需要管理员权限安装并重启，交由项目负责人执行：
    ```powershell
    # 以管理员身份打开 PowerShell
    wsl --install
@@ -49,7 +49,7 @@ Get-Location
    docker compose version
    docker run --rm hello-world
    ```
-   完成后回传以上命令输出与截图，再执行阶段 8 的 `docker compose up -d --build` 等真实验证。**在此之前绝不声称 Docker 已验证。**
+   后续进展（2026-12-22）：项目负责人已启用并重启 Docker Desktop；编码代理随后执行了阶段 8 的 `docker compose up -d --build` 等实机验证，结果见阶段 8。开发阶段在此之前未声称 Docker 已验证。
 2. **GitHub 凭据 / gh**：开发阶段本机无 `gh` 与 GitHub 凭据；后续由项目负责人创建仓库并添加带写权限的 Deploy Key，再以 SSH 完成远程推送，过程见本日志阶段 9 与 `docs/05-deployment.md` 第 5 节。
 3. **学校报告模板《Java Web 课程设计报告模板 .docx》**：阶段 0 在 `Documents`、`Desktop`、`Downloads` 中暂未检索到；后续负责人补充提供 `D:/cxdownload/Java Web课程设计报告模板 .docx`，阶段 10 已按该原版模板完成正式 DOCX 套版、目录/域更新与只读结构复核。WPS 未实开，人工视觉验收与正式 PDF 导出仍待负责人完成。
 
@@ -198,21 +198,45 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
    - 集成测试使用 `@SpringBootTest + MockMvc + 真实 MySQL 8.4 测试库 grade_system_test`，不使用 H2；测试执行后测试库会被改动，演示库 `grade_system` 保持干净基线。
 3. **前端构建验证**：`npm ci` 0 vulnerabilities；`npm run build` 成功（vue-tsc 类型检查 + Vite 生产构建，2400 modules，10.89 s）。
 4. **测试用例记录**：测试报告第 4.3 节列出 54 条真实执行用例，第 4.4 节给出 84 个用例组 / 109 次执行完整索引；全部结果来自 Surefire 报告与测试断言，无跳过、无模拟数据库。
-5. **真实问题与修复记录**：共 15 条（测试报告第 6 节），包括 JDK 8 默认路径、Boot 4 模块化 Starter/Security 7/Jackson 3 适配、MyBatis-Plus Boot 4 兼容、动态 SQL 转义、老师端变更申请映射、教学班冻结、唯一待审生成列、3306 端口冲突、PowerShell 参数写法、测试库污染等；已解决的修复有对应提交与回归测试，环境限制项（Docker、学校模板、原始 AI 对话导出）如实保留为遗留。
+5. **真实问题与修复记录**：本阶段测试报告第 6 节当时记录 15 条，包括 JDK 8 默认路径、Boot 4 模块化 Starter/Security 7/Jackson 3 适配、MyBatis-Plus Boot 4 兼容、动态 SQL 转义、老师端变更申请映射、教学班冻结、唯一待审生成列、3306 端口冲突、PowerShell 参数写法、测试库污染等；阶段 8 实机验证又发现 Nginx 安全响应头继承缺陷并修复，作为第 16 条补入测试报告第 6 节。开发阶段被列为遗留的 Docker 环境限制已随负责人启用 Docker Desktop 而解决；学校模板已补齐；原始 AI 对话导出仍为遗留。
 
 门禁自查：自动化用例远超 25 条且全部通过；失败项已修复并回归；测试数据覆盖全部场景；未执行项已明确声明。**通过，可进入阶段 8。**
 
-## 阶段 8：Docker 部署（交付配置，未实机验证）
+## 阶段 8：Docker Compose 实机部署验证（2026-12-22 完成）
 
-产出：
+### 8.1 交付配置
 
 - `backend/Dockerfile`：多阶段构建（`maven:3.9-eclipse-temurin-21` 构建 → `eclipse-temurin:21-jre` 运行），非 root 运行用户、健康检查。
-- `frontend/Dockerfile`：`node:22-alpine` 构建 → `nginx:1.28-alpine` 提供 SPA 静态资源；`frontend/nginx.conf` 配置 SPA 回退、`/api` 反向代理、静态资源缓存。
+- `frontend/Dockerfile`：`node:22-alpine` 构建 → `nginx:1.28-alpine` 提供 SPA 静态资源；`frontend/nginx.conf` 配置 SPA 回退、`/api` 反向代理、静态资源缓存与安全响应头。
 - `docker-compose.yml`：`mysql`（`mysql:8.4`，初始化脚本只读挂载 `sql/01_schema.sql`、`02_seed.sql`、`03_validate.sql` 到 `/docker-entrypoint-initdb.d`，数据卷持久化，健康检查）、`backend`（依赖 mysql 健康，读取 `.env` 的 DB/JWT/CORS 变量，健康检查 `/actuator/health`）、`frontend`（依赖 backend 健康，映射 `APP_PORT` 默认 8080）。
 - `.env.example`：全部变量示例与必填说明（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`APP_JWT_SECRET` ≥32 字节等）。
 - `docs/05-deployment.md`：验证状态声明、本机开发启动、Compose 启动/验证/运维/重置、故障排查、GitHub 托管与推送记录、演示账号与路径。
 
-**未实机执行**：本机无 Docker 与 WSL2，且当前会话无管理员权限安装；因此 `docker compose up -d --build`、三服务 healthy、容器内接口冒烟、全新卷初始化、重启/重建验证与日志无 ERROR 检查均**未执行**，不得写成通过。项目负责人需在有 Docker 的机器上按 `docs/05-deployment.md` 第 4 节执行并回传输出，再补充 Docker 截图与验收记录。
+### 8.2 实机环境
+
+- 项目负责人启用并重启 Docker Desktop 后，编码代理于 2026-12-22 在 `outputs/grade-system` 执行实机验证。原始命令、输出与日志保存在工作区 `work/docker-validation/`，冒烟脚本为 `work/docker-smoke-test.py`；这些证据不进入仓库与源码 ZIP。
+- Docker client/server `29.10.2`，API `1.57`，容器平台 Linux amd64；Docker Compose `v5.8.1`；容器内 Nginx `1.28.3`；`mysql:8.4` 镜像实际运行 MySQL `8.4.13`。
+- 服务：`grade-system-mysql`、`grade-system-backend`、`grade-system-frontend`，最终均为 `healthy`；自定义 bridge 网络 `grade-system-net`；命名卷 `grade-system-mysql-data`、`grade-system-uploads`；仅对外暴露 `0.0.0.0:8080 -> 80/tcp`（含 IPv6 映射），MySQL `3306/tcp` 未映射宿主机。
+- 镜像：`grade-system-backend:latest` 约 697MB、`grade-system-frontend:latest` 约 94.9MB、`mysql:8.4` 约 1.09GB。
+- 项目根 `.env` 已存在且被 `.gitignore` 忽略，含随机真实密钥；仓库、文档与源码包均不记录其值。
+
+### 8.3 真实验证序列与结果
+
+1. 首次 `docker compose up -d --build` 成功；`mysql → backend → frontend` 按 `depends_on: condition: service_healthy` 顺序就绪，三服务 `healthy`。
+2. 空卷首次初始化由 MySQL 官方入口依次执行 `sql/01_schema.sql`、`02_seed.sql`、`03_validate.sql`，校验输出 **48/48 PASS，FAIL = 0**；数据库为 19 表、259 用户、240 学生、1428 成绩、31 条操作日志。
+3. 首次 HTTP 冒烟 **15/16 PASS**，唯一失败为 `/` 与静态资源缺少 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`。定位根因：Nginx 子级 `location` 中出现 `add_header` 后不会继承 `server` 级 `add_header`。修复 `frontend/nginx.conf`：在静态资源 location 与 `location = /index.html` 中显式重复三项安全头，并为 `Cache-Control` 与安全头统一加 `always`；重建前端容器后复测。
+4. 修复后扩展 HTTP/API 冒烟 **18/18 PASS**：`/` 返回 Vite SPA HTML（标题“大学成绩管理系统”）；静态 JS 200，gzip 与长缓存正确；`/`、静态资源、`/healthz` 均带三项安全头；`/healthz` 返回 `200 ok`；`/login` SPA history 回退 200；未登录访问 `/api/v1/statistics/overview` 经 Nginx 返回 401；`admin / Admin@123`、`teacher1 / Teacher@123`、`student1 / Student@123` 登录成功，`/auth/me` 权限数分别为 37/12/6；管理员统计概览 200；teacher1 教学班范围 4 条；student1 本人成绩 10 条。
+5. 后端容器内 `/actuator/health` 为 `UP`；前端容器访问 `http://backend:8080/actuator/health` 也为 `UP`。
+6. `docker compose restart` 后三服务 `healthy`，数据保留（19 表、240 学生、1428 成绩、122 成绩审计、31 条操作日志）；冒烟 **18/18 PASS**。
+7. `docker compose down`（不删卷）再 `docker compose up -d` 后容器与网络重建、命名卷保留：19 表、259 用户、240 学生、1428 成绩保留，操作日志 34 条；冒烟 **18/18 PASS**。
+8. 唯一一次 `docker compose down -v` 后从空卷重建：初始化脚本自动重跑，SQL **48/48 PASS**；恢复种子基线 19 表、259 用户、240 学生、1428 成绩、22 条操作日志；冒烟 **18/18 PASS**。
+9. 最终 `docker compose up -d --build` 成功，三服务 `healthy`；最终数据库检查 19 表、240 学生、1428 成绩、122 成绩审计、28 条操作日志（22 条初始 + 冒烟登录等写操作日志）；最终冒烟 **18/18 PASS**。
+10. 最终三服务日志 `work/docker-validation/42-final-all-services.log` 扫描结果：`ERROR`、`FATAL`、`Exception`、`Traceback` 均为 **0**；`[Warning]` 共 **5 行**（MySQL 空密码初始化提示 1 条、自签 CA 2 条、pid-file 权限 2 条），均非应用运行错误。
+
+### 8.4 证据与边界
+
+- 关键证据：`10-http-smoke-before-fix.txt/.json`（修复前 15/16）、`10-http-smoke.txt/.json` 与各轮 `20/28/36/41-*-http-smoke.txt/.json`（均 18/18）、`12/19/27/35/40-*-db-counts.txt`、`37-final-up-build.log`、`38-final-compose-ps.txt`、`42-final-all-services.log`、`43-final-environment.txt`；均位于工作区 `work/docker-validation/`，不复制进仓库或源码 ZIP。
+- 真实浏览器人工走查与系统界面截图仍未执行；本轮 HTTP/API 冒烟为脚本化接口与响应头验证，不等同于人工视觉验收。WPS 实开、正式 PDF、Office/WPS 实开 XLSX、1 万条成绩性能专项压测与完整原始 AI 对话导出仍未完成。
 
 ## 阶段 9：GitHub 代码管理（远程推送已完成）
 
@@ -221,7 +245,7 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 - 已核对 `git ls-files`：无 `target/`、`node_modules/`、`dist/`、`.env`、日志、上传附件或压缩包；`.env.example` 仅含示例值。
 - **后续实际推送（最终状态）**：项目负责人在 GitHub 创建公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system> 并添加带写权限的仓库 Deploy Key；随后使用该 Deploy Key 以 SSH 完成推送（未使用 `gh` CLI；私钥仅保存在本机 `~/.ssh`，不进入仓库，仓库中不保存任何凭据）。
 - 远端仓库为 **SHA-256 对象格式**（初始提交 `已匿名化的历史初始提交`，仅含 README），本地原仓库为 SHA-1，直接 fetch 报 `fatal: mismatched algorithms: client sha1; server sha256`。未重复尝试直接操作该远端，改为在独立目录 `work/github-push-sha256` 以 `git init --object-format=sha256` 初始化 SHA-256 仓库，用 `git fast-export` → `git fast-import` 转换本地历史，再以 `git merge --allow-unrelated-histories -s ours origin/main` 合并远端初始提交。
-- 推送命令为普通 `git push origin main`，**未使用强制推送**，远端初始提交与本地完整历史均保留。首次推送后远端 `main` 为 `已匿名化的历史合并提交`（转换后的 15 条本地提交 + 远端初始提交 + 合并提交，共 17 条）；本次 GitHub 状态回填提交推送后，远端提交历史在此基础上前进。
+- 推送命令为普通 `git push origin main`，**未使用强制推送**，远端初始提交与本地完整历史均保留。首次推送后远端 `main` 为 `已匿名化的历史合并提交`（转换后的 15 条本地提交 + 远端初始提交 + 合并提交，共 17 条）；GitHub 状态回填提交推送后为 18 条；本轮 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 普通推送后为 **19 条**，远端 `main` 已包含 Docker 验证更新与 `frontend/nginx.conf` 修复。
 - 本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）；SHA-256 转换与推送副本位于 `work/github-push-sha256`，后续文档同步以该副本推送远端为准。
 - 开发阶段交付给负责人的推送步骤（历史记录，已由上述实际推送完成）：
 
@@ -247,23 +271,23 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 - 对 Word 保存后的正式 DOCX 执行只读结构复核（不启动 Word/LibreOffice）：`work/school-report-post-word-check.json/.txt` 为 **40/40 PASS**；确认 ZIP 完整、学校模板未变、67 个标题/目录项/书签/PAGEREF、目录缓存正文页码 1–36、69 个域、16 个表格、8 张内嵌图及图注、无占位符等。
 - WPS 未实开，人工视觉验收仍待负责人完成。
 
-## 阶段 11：最终项目检查与提交材料整理（完成，环境限制如实保留）
+## 阶段 11：最终项目检查与提交材料整理（完成，剩余限制如实保留）
 
 最终归档与交付检查的真实结果：
 
-- 最终状态：前一阶段文档回填后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；GitHub 状态回填提交后本地 SHA-1 仓库为 **16 次提交、113 个已跟踪文件**。原仓库未配置 remote，远程推送通过 SHA-256 转换副本 `work/github-push-sha256` 完成，公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>。
+- 最终状态：前一阶段文档回填后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；GitHub 状态回填提交后本地 SHA-1 仓库为 **16 次提交、113 个已跟踪文件**；本轮 Docker 实机验证与文档回填提交后本地 SHA-1 仓库为 **17 次提交、113 个已跟踪文件**，SHA-256 推送副本为 **19 次提交、113 个已跟踪文件**。原仓库未配置 remote，远程推送通过 SHA-256 转换副本 `work/github-push-sha256` 完成，公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>。
 - 首次基于仓库 HEAD 的 `git archive` 源码包为 **362,793 字节**、155 个 ZIP 条目（解压后 112 个实际文件），严格小于 2,000,000 字节；包含 `sql/01_schema.sql`、`sql/02_seed.sql`、`sql/03_validate.sql`，不含 `.git/`、`target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件。
 - 首次源码包解压到 `work/verify-zip-20261221/grade-system/` 后完成真实复测：便携 MySQL 8.4.10 重导 `grade_system_test` 成功（19 表、240 名学生、1428 条成绩）；`mvn clean verify -f backend/pom.xml` 得到 **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，32.403 s**，生成可执行 jar；`npm ci` 得到 147 packages、0 vulnerabilities，`npm run build` 转换 **2400 modules** 并成功（Vite 10.42 s）。
-- 最终文档回填并提交后按最终 HEAD 再次执行 `git archive` 生成交付源码 ZIP；交付前实测其严格小于 2,000,000 字节，关键成员为更新后版本，三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。
+- 最终文档回填并提交后按最终 HEAD 再次执行 `git archive` 生成交付源码 ZIP；交付前实测其严格小于 2,000,000 字节，成员集合与 `git ls-files` 一一对应，关键成员（含更新后的 Docker 验证文档与 `frontend/nginx.conf`）与 HEAD 一致，三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。ZIP 的大小与 SHA-256 记录在工作区外部证据 `work/final-delivery-check.txt`，不写入仓库，避免自引用变化。
 - 正式报告 DOCX 为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`），已按学校原版模板套版并完成只读结构复核 40/40 PASS。唯一一次 Word COM 成功更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后哈希因文件占用报错，PDF 导出未尝试，按要求未重试。旧版草稿 DOCX/PDF 已仅作为历史证据归档至工作区 `work/`，不列入交付目录。
 - 交付材料另含工作区 `outputs/AI使用说明.md` 与仓库内同源副本 `AI使用说明.md`；两者保持完全同步，如实说明 AI 参与范围、真实测试结果、无完整原始 AI 对话导出与全部未执行限制。
-- 未执行/未完成边界保持不变：Docker Compose 实机启动、完整 AI 原始对话导出、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。（GitHub 远程推送已在阶段 9 完成，不再列为未完成项。）
+- 仍未执行/未完成边界：完整 AI 原始对话导出、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。Docker Compose 实机验证已于阶段 8 完成，GitHub 远程推送已在阶段 9 完成，均不再列为未完成项。
 
 ## 最终状态汇总
 
 | 阶段 | 状态 | 说明 |
 |---|---|---|
-| 0 环境准备 | 完成（受限项已记录） | JDK 21、Maven 3.9.9、Node 24、MySQL 8.4.10 便携版；Docker/WSL、gh 缺失；学校模板后由负责人补充提供 |
+| 0 环境准备 | 完成（受限项已记录） | JDK 21、Maven 3.9.9、Node 24、MySQL 8.4.10 便携版；开发阶段 Docker/WSL、gh 缺失，后续由负责人启用 Docker Desktop 并添加 Deploy Key；学校模板后由负责人补充提供 |
 | 1 需求分析 | 完成 | `docs/01-requirements.md` |
 | 2 架构设计 | 完成 | `docs/02-architecture.md`、`docs/api.md`，依赖实际解析 |
 | 3 数据库设计 | 完成 | 19 表、seed 全量数据、48/48 PASS |
@@ -271,17 +295,18 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 | 5 核心业务模块 | 完成 | 认证、RBAC、基础数据、教学班、成绩、审核、变更、统计、导出、日志 |
 | 6 前后端联调 | 完成（未做真实浏览器走查） | 全部页面接真实接口；`npm run build` 成功 |
 | 7 测试 | 完成 | 109 tests 全通过；54 条用例记录 + 84 组索引；未执行项已声明 |
-| 8 Docker | 配置完成，**未实机验证** | 本机无 Docker/WSL2；命令与排查步骤已交付 |
-| 9 GitHub | **已完成（已推送公开仓库）** | 开发阶段无 gh/凭据，仅完成本地历史；后经负责人添加 Deploy Key，以 SSH 将 SHA-256 转换历史合并远端初始提交后推送至 <https://github.com/cellininatexas-glitch/Javaweb-grade-system> |
+| 8 Docker | **已完成（2026-12-22 实机验证）** | Docker Engine 29.10.2 / Compose v5.8.1：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过，最终日志 0 ERROR；Nginx 安全头继承缺陷已修复 |
+| 9 GitHub | **已完成（已推送公开仓库，含 Docker 验证提交）** | 开发阶段无 gh/凭据，仅完成本地历史；后经负责人添加 Deploy Key，以 SSH 将 SHA-256 转换历史合并远端初始提交后推送至 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；Docker 验证文档提交后 SHA-256 副本共 19 次提交 |
 | 10 设计报告 | 学校原版模板正式 DOCX；Word COM 记录 partial | 已套版并经唯一一次 Word COM 更新目录/域、保存为 42 页（1 个目录、69 个域、16 个表格、8 张内嵌图），只读复核 40/40 PASS；保存后哈希因占用失败，PDF 导出未尝试且未重试；WPS 未实开、人工视觉验收待完成 |
-| 11 最终整理 | 完成（限制项另列） | 首次 ZIP 解压复测通过；最终源码 ZIP、同步后的 AI 说明与正式 DOCX 已落盘并复核；当前没有正式 PDF |
+| 11 最终整理 | 完成（剩余限制另列） | 首次 ZIP 解压复测通过；最终源码 ZIP 按最终 HEAD 重建并校验，AI 说明与正式 DOCX 已落盘并复核；Docker 实机验证已完成；当前没有正式 PDF |
 
-### 始终未执行 / 未取得的事项（不得误写为完成）
+### 仍未执行 / 未取得的事项（不得误写为完成）
 
-1. Docker Compose 三服务实机启动、容器内冒烟、全新卷初始化、日志无 ERROR 检查。
-2. WPS 实开、报告人工视觉验收与正式 PDF 导出；正式 DOCX 已按学校原版模板套版并经唯一一次 Word COM 更新目录/域后保存（42 页），但保存后哈希因文件占用失败，PDF 导出未尝试且按要求未重试。
-3. 完整原始 AI 对话 Markdown 导出（多工具/多轮记录未保存为原始可导出文件，`AI使用说明.md` 如实说明，不伪造）。
-4. 真实 Chrome/Edge 多分辨率人工走查与系统界面截图。
-5. Office/WPS 实际打开导出的 XLSX 文件。
-6. 1 万条成绩性能专项压测（当前成绩数据 1428 条；整轮 Maven 测试 42.714 s 不等于性能压测结论）。
-7. P1/P2 未实现功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题等），详见 `README.md` 与 `docs/01-requirements.md`。
+> Docker Compose 三服务实机验证已于 2026-12-22 完成并通过（见阶段 8），不在本清单内。
+
+1. WPS 实开、报告人工视觉验收与正式 PDF 导出；正式 DOCX 已按学校原版模板套版并经唯一一次 Word COM 更新目录/域后保存（42 页），但保存后哈希因文件占用失败，PDF 导出未尝试且按要求未重试。
+2. 完整原始 AI 对话 Markdown 导出（多工具/多轮记录未保存为原始可导出文件，`AI使用说明.md` 如实说明，不伪造）。
+3. 真实 Chrome/Edge 多分辨率人工走查与系统界面截图。
+4. Office/WPS 实际打开导出的 XLSX 文件。
+5. 1 万条成绩性能专项压测（当前成绩数据 1428 条；整轮 Maven 测试 42.714 s 不等于性能压测结论）。
+6. P1/P2 未实现功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题等），详见 `README.md` 与 `docs/01-requirements.md`。

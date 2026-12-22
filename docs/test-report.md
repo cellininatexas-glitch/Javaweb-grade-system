@@ -2,7 +2,7 @@
 
 > 项目：大学成绩管理系统（《Java Web 应用》课程设计）  
 > 负责人：课程设计项目组｜指导教师：课程指导教师  
-> 测试执行日期：2026-12-21（Asia/Shanghai）  
+> 测试执行日期：2026-12-21；Docker Compose 实机验证：2026-12-22（Asia/Shanghai）  
 > 对应文档：`docs/04-test-report.md` 与 `docs/test-report.md` 内容一致（同源副本）
 
 ## 1. 测试结论摘要
@@ -13,8 +13,9 @@
 | 后端自动化测试（单元 + 真实 MySQL 接口集成） | `mvn clean verify -f backend/pom.xml`（JDK 21.0.10 / Maven 3.9.9） | **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，42.714 s** | 本文第 4 节、`backend/target/surefire-reports/` |
 | 前端依赖安装与生产构建 | `npm ci` → `npm run build`（Node 24.19.0 / npm 11.17.0） | **0 vulnerabilities；vue-tsc + vite 构建成功，2400 modules，10.89 s** | 本文第 5 节、`frontend/dist/` |
 | 源码压缩包解压复测 | 首次源码 ZIP 解压到全新目录后重导测试库并重跑后端测试与前端构建 | **后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）**；最终包校验见第 8 节 | 本文第 8 节、`docs/dev-log.md` 阶段 11 |
+| Docker Compose 实机部署与容器冒烟 | Docker Engine 29.10.2 / Compose v5.8.1；`mysql:8.4`（运行 8.4.13）、backend、frontend 三服务 | **三服务 `healthy`；空卷初始化 48/48 PASS；HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化与最终重建均通过；最终日志 `ERROR/FATAL/Exception/Traceback` 为 0** | 本文第 9 节、`docs/dev-log.md` 阶段 8、`docs/05-deployment.md` 第 4 节 |
 
-**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、WPS 实开报告与人工视觉验收、正式 PDF 导出。详见第 7 节。
+**未执行项（不得视为通过）**：1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、WPS 实开报告与人工视觉验收、正式 PDF 导出。详见第 7 节。Docker Compose 实机部署已于 2026-12-22 完成并通过，见第 9 节。
 
 ## 2. 测试环境
 
@@ -31,7 +32,7 @@
 | 后端 | Spring Boot 4.2.1，Maven 构建，JUnit 6.1.3 / Mockito 5.24.0 / AssertJ 3.27.7 / MockMvc |
 | 前端 | Vue 3.5.48、TypeScript 5.9.3、Vite 7.3.8、vue-tsc 3.4.4、Element Plus 2.14.10 |
 | 浏览器 | 未做真实浏览器人工走查（无自动化浏览器证据，不计入通过项） |
-| Docker | 本机未安装 Docker / WSL2，Compose 未实机执行 |
+| Docker | 实机验证：Docker Engine 29.10.2 / Docker Compose v5.8.1（Linux amd64 容器）；Nginx 1.28.3；容器 MySQL 8.4.13 |
 
 ## 3. 数据库初始化与完整性校验
 
@@ -232,15 +233,15 @@ vite v7.3.8 building client environment for production...
 | 10 | 便携 MySQL 首次在 3306 启动失败 | 3306 被本机受保护进程占用，error.log 显示端口冲突；改用 3307 并保留 `my.ini` | 已解决 |
 | 11 | PowerShell 调用 mysql 的 `-h127.0.0.1` 写法异常 | 改用长参数 `--host=127.0.0.1 --port=3307` | 已解决 |
 | 12 | 正式库/测试库被测试数据污染 | 最终重导 `grade_system` 与 `grade_system_test`，校验 48/48；约定重跑测试前重导测试库 | 已解决，见第 3 节 |
-| 13 | Docker Compose 无法在本机实机验证 | 本机无 Docker/WSL2 且无管理员权限安装；交付完整配置与复核步骤，并全程标注“未实机验证” | **遗留（环境限制）** |
+| 13 | 开发阶段本机缺少 Docker/WSL2，Compose 未能实机验证 | 项目负责人后续启用并重启 Docker Desktop；2026-12-22 在 Docker Engine 29.10.2 + Compose v5.8.1 上完成实机验证，修复第 16 条 Nginx 问题后三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过 | **已解决（2026-12-22 实机验证通过）** |
 | 14 | 学校原版 Word 模板提供较晚 | 阶段 0 未检索到模板；后续负责人提供《Java Web 课程设计报告模板 .docx》，已按原版模板构建正式 DOCX 并完成只读结构复核（40/40 PASS）；Word 自动化实开结果见第 8 节 | **套版已解决；WPS 实开、人工视觉验收与正式 PDF 导出仍待完成** |
 | 15 | 无完整原始 AI 对话导出 | 多工具/多轮会话记录未以原始 Markdown 形式保存；`AI使用说明.md` 如实说明，不伪造对话 | **遗留（需从对应工具导出后补入）** |
+| 16 | Nginx 在 `/` 与静态资源上缺少安全响应头（首次 HTTP 冒烟 15/16） | 根因：子级 `location` 中声明 `add_header` 后不会继承 `server` 级 `add_header`。修复：在静态资源与 `location = /index.html` 中显式重复 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`，并为 `Cache-Control` 与三项安全头加 `always`；重建前端容器后扩展冒烟 18/18 PASS | **已修复并回归通过** |
 
 ## 7. 未执行项与限制声明
 
 | 项目 | 状态 | 原因与后续动作 |
 |---|---|---|
-| Docker Compose `up -d --build`、三服务 healthy、容器内冒烟 | **未执行** | 本机无 Docker/WSL2、无管理员权限；项目负责人按 `docs/05-deployment.md` 第 4 节在具备 Docker 的机器执行并回传输出 |
 | 1 万条成绩性能专项压测 | **未执行** | 当前数据量 1428 条成绩；仅有接口集成测试耗时（整轮 42.714 s），不足以作为万级性能结论；后续可用压测脚本扩充测试库后测量列表/统计/导出耗时 |
 | 真实 Chrome/Edge 1024/1366/1920 宽度人工走查 | **未执行** | 本会话无可用浏览器自动化/人工走查证据；已做前端类型检查与生产构建，界面结果需人工复核 |
 | Office/WPS 实际打开导出的 XLSX | **未执行** | 已验证导出为合法 XLSX ZIP 结构及内容字段；未在 Office/WPS 中实开 |
@@ -248,7 +249,7 @@ vite v7.3.8 building client environment for production...
 | Word/WPS 报告实开、人工视觉验收与正式 PDF | **部分完成** | 正式 DOCX 已完成学校原版模板套版、唯一一次 Microsoft Word 自动化打开、更新目录/域并保存（42 页；原始记录 `partial`：保存后哈希因文件占用失败，PDF 导出未尝试，未重试）；只读结构复核 40/40 PASS；WPS 未实开，人工视觉验收待负责人完成，当前无正式 PDF |
 | P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
 
-> **已完成项说明（不计入未执行项）**：GitHub 远程推送已在交付前完成，公开仓库为 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；由项目负责人添加带写权限的仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`，未使用 `gh`、未强制推送、未覆盖远端初始提交。详见 `docs/dev-log.md` 阶段 9。
+> **已完成项说明（不计入未执行项）**：Docker Compose 实机部署与验证已于 2026-12-22 完成（三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0），详见本文第 9 节。GitHub 远程推送已在交付前完成，公开仓库为 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；由项目负责人添加带写权限的仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`，未使用 `gh`、未强制推送、未覆盖远端初始提交。本轮 Docker 验证与文档回填提交也经同一 SHA-256 副本普通推送。详见 `docs/dev-log.md` 阶段 9。
 
 ## 8. 源码压缩包解压复测与最终 Word 实开核验
 
@@ -264,12 +265,78 @@ vite v7.3.8 building client environment for production...
 
 正式报告 DOCX 已按学校原版模板《Java Web 课程设计报告模板 .docx》套版，并只在 Microsoft Word COM 自动化中尝试一次：成功打开、重分页、更新 1 个目录与 69 个域并保存 DOCX。原始记录 `work/word-com-result-final.json/.txt` 为 `status=partial`、`docx_saved=true`，耗时 **21.237 s**，`page_count=42`，`toc_count=1`，`field_count=69`（模板 ADDIN 1 + TOC 1 + PAGEREF 67），`table_count=16`，`inline_shapes=8`，`word_version=16.0`；保存后正式 DOCX 为 **1,991,093 字节**，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`。保存成功后脚本在 Word 仍占用文件时计算哈希，触发文件占用异常，外层捕获后未执行 PDF 导出：`pdf_status=not_attempted`、`pdf_exists=false`。按要求未重试，也未调用 LibreOffice。另对 DOCX 执行只读结构复核，`work/school-report-post-word-check.json/.txt` 为 **40/40 PASS**，确认目录缓存正文页码 1–36、67 个标题/目录项/书签/PAGEREF、16 个表格、8 张内嵌图与对应图注、无占位符等；WPS 未实开，人工视觉验收仍待负责人完成，当前没有正式 PDF。
 
-## 9. 结论
+## 9. Docker Compose 实机部署验证（2026-12-22）
 
-- 数据库脚本在 MySQL 8.4.10 上从零重导成功，48 项完整性校验全部通过（48/48 PASS，FAIL = 0）。
+项目负责人启用并重启 Docker Desktop 后，编码代理于 2026-12-22 在项目根目录 `outputs/grade-system` 执行了真实 Compose 部署与验证。原始命令输出保存在工作区 `work/docker-validation/`，冒烟脚本为 `work/docker-smoke-test.py`；这些证据不复制进仓库与源码 ZIP。本节只记录实际执行结果。
+
+### 9.1 实机环境与部署形态
+
+| 项 | 实际值 |
+|---|---|
+| Docker Engine | client `29.10.2`、server `29.10.2`，API `1.57`，容器平台 Linux amd64 |
+| Docker Compose | `v5.8.1` |
+| 服务与状态 | `grade-system-mysql`、`grade-system-backend`、`grade-system-frontend`，最终均为 `healthy` |
+| 镜像 | `mysql:8.4`（容器运行 MySQL `8.4.13`）；`grade-system-backend:latest` 约 697MB；`grade-system-frontend:latest` 约 94.9MB；`mysql:8.4` 约 1.09GB |
+| Nginx | 容器内 `nginx/1.28.3` |
+| 网络与卷 | 自定义 bridge 网络 `grade-system-net`；命名卷 `grade-system-mysql-data`、`grade-system-uploads` |
+| 端口 | 仅 `0.0.0.0:8080 -> 80/tcp`（含 IPv6 映射）；MySQL `3306/tcp` 未映射到宿主机 |
+| 环境变量 | 项目根 `.env` 已存在且被 `.gitignore` 忽略，含随机真实密钥；本文档、仓库与 ZIP 均不记录其值 |
+
+### 9.2 真实验证序列
+
+| 序号 | 实际执行 | 真实结果 | 主要证据（工作区 `work/docker-validation/`） |
+|---:|---|---|---|
+| 1 | 首次 `docker compose up -d --build` | 构建与启动成功；`mysql → backend → frontend` 按 `depends_on: condition: service_healthy` 顺序就绪，三服务 `healthy` | `01-compose-ps.txt`、`07-mysql-init.log`、`08-backend-startup.log`、`09-frontend-startup.log` |
+| 2 | 空卷首次初始化 | MySQL 官方入口依次执行 `01_schema.sql`、`02_seed.sql`、`03_validate.sql`；校验 `SUMMARY` 为 **48/48 PASS，FAIL = 0**；19 表、259 用户、240 学生、1428 成绩、31 条操作日志 | `07-mysql-init.log`、`12-db-counts.txt` |
+| 3 | 首次 HTTP 冒烟 | **15/16 PASS**；唯一失败为 `/` 与静态资源缺少 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`。定位为 Nginx 子级 `location` 声明 `add_header` 后不继承 `server` 级 `add_header`；修复 `frontend/nginx.conf` 并在静态资源与 `index.html` location 显式重复三项安全头、加 `always`，重建前端后复测 | `10-http-smoke-before-fix.txt/.json`、`11-frontend-rebuild.log`、`10-http-smoke.txt/.json` |
+| 4 | 修复后扩展 HTTP/API 冒烟 | **18/18 PASS**，覆盖 SPA HTML、静态 JS 与压缩缓存、三项安全头、`/healthz`、`/login` history 回退、未登录 API 401、三角色登录与 `/auth/me` 权限数 37/12/6、管理员统计概览、teacher1 教学班范围 4 条、student1 本人成绩 10 条 | `10-http-smoke.txt/.json`、`work/docker-smoke-test.py` |
+| 5 | 容器内健康检查 | 后端容器 `/actuator/health` 为 `UP`；前端容器访问 `http://backend:8080/actuator/health` 亦为 `UP` | `13-backend-actuator-health.json`、`14-internal-backend-health.json` |
+| 6 | `docker compose restart` | 三服务重启后 `healthy`；数据保留（19 表、240 学生、1428 成绩、122 成绩审计、31 条操作日志）；冒烟 **18/18 PASS** | `15-restart.log`、`16-post-restart-health.txt`、`19-post-restart-db-counts.txt`、`20-post-restart-http-smoke.txt/.json` |
+| 7 | `docker compose down`（保留卷）后 `docker compose up -d` | 容器与网络重建、命名卷保留；19 表、259 用户、240 学生、1428 成绩保留，操作日志 34 条；冒烟 **18/18 PASS** | `21-down-keep-volumes.log`、`24-up-after-down.log`、`27-post-down-up-db-counts.txt`、`28-post-down-up-http-smoke.txt/.json` |
+| 8 | 唯一一次 `docker compose down -v` 后空卷重建 | `grade-system-mysql-data`、`grade-system-uploads` 与网络被删除；再次 `up` 自动重跑初始化，SQL **48/48 PASS**；恢复种子基线 19 表、259 用户、240 学生、1428 成绩、22 条操作日志；冒烟 **18/18 PASS** | `29-down-v.log`、`31-up-fresh-volume.log`、`34-post-fresh-mysql.log`、`35-post-fresh-db-counts.txt`、`36-post-fresh-http-smoke.txt/.json` |
+| 9 | 最终 `docker compose up -d --build` 与收尾检查 | 三服务 `healthy`；最终数据库 19 表、240 学生、1428 成绩、122 成绩审计、28 条操作日志（22 条初始 + 冒烟登录等写操作日志）；最终冒烟 **18/18 PASS**；最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 **0**，`[Warning]` 共 5 行（MySQL 空密码初始化提示 1、自签 CA 2、pid-file 权限 2，均非应用运行错误） | `37-final-up-build.log`、`38-final-compose-ps.txt`、`40-final-db-counts.txt`、`41-final-http-smoke.txt/.json`、`42-final-all-services.log`、`43-final-environment.txt` |
+
+### 9.3 18 项扩展 HTTP/API 冒烟覆盖
+
+下表按 `work/docker-validation/41-final-http-smoke.txt` 的真实检查顺序记录，18 项全部 PASS：
+
+| 序号 | 检查项 | 实测结果 |
+|---:|---|---|
+| 1 | `frontend root 200` | `/` 返回 200，10.1 ms，507 字节，标题“大学成绩管理系统” |
+| 2 | `root returns Vite SPA HTML` | 返回 Vite 构建的 SPA HTML，引用 `/assets/index-D8Ci5gJ_.js` |
+| 3 | `frontend security headers` | `x-content-type-options: nosniff`、`x-frame-options: SAMEORIGIN`、`referrer-policy: strict-origin-when-cross-origin` |
+| 4 | `built static asset 200` | `/assets/index-D8Ci5gJ_.js` 返回 200，263,575 字节，`application/javascript; charset=utf-8` |
+| 5 | `static asset security and cache headers` | 静态 JS 同时带三项安全头与 `cache-control: max-age=604800, public, max-age=604800, immutable` |
+| 6 | `nginx healthz` | `/healthz` 返回 200，body `ok`，`server: nginx/1.28.3` |
+| 7 | `healthz security headers` | `/healthz` 响应带三项安全头 |
+| 8 | `SPA history fallback /login` | `/login` 返回 200，`text/html; charset=utf-8` |
+| 9 | `unauthenticated API rejected via nginx` | 未登录访问 `/api/v1/statistics/overview` 经 Nginx 返回 401，统一错误体 `code=40100` |
+| 10 | `login admin` | `admin / Admin@123` 登录返回 200、`code=0`，用户 id=1 |
+| 11 | `auth/me admin` | 返回 200，权限 37 项，菜单 37 项 |
+| 12 | `login teacher1` | `teacher1 / Teacher@123` 登录返回 200、`code=0`，用户 id=2 |
+| 13 | `auth/me teacher1` | 返回 200，权限 12 项，菜单 12 项 |
+| 14 | `login student1` | `student1 / Student@123` 登录返回 200、`code=0`，用户 id=20 |
+| 15 | `auth/me student1` | 返回 200，权限 6 项，菜单 6 项 |
+| 16 | `admin statistics overview via nginx` | 管理员统计概览返回 200，含 `approvedScoreCount`、`classCount`、`courseCount`、`currentSemesterCount`、`pendingChangeCount`、`pendingReviewCount`、`role`、`studentCount`、`teacherCount`、`teachingClassCount` |
+| 17 | `teacher1 teaching-class scope` | teacher1 教学班范围返回 200，`records=4`、`total=4` |
+| 18 | `student1 own scores` | student1 本人成绩返回 200，`records=10`、`total=10` |
+
+> 说明：18 项为脚本化 HTTP/API 与响应头检查，不等同于真实浏览器人工视觉走查，也不替代系统界面截图。真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查仍未执行。
+
+### 9.4 结论与边界
+
+- Docker Compose 三服务部署已在实机通过：`up -d --build`、三服务 `healthy`、空卷初始化 48/48 PASS、HTTP/API 冒烟 18/18 PASS、`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均成功。
+- 首次冒烟发现的 Nginx 安全响应头继承缺陷已真实定位、修复并回归（15/16 → 18/18），修复内容已包含在交付的 `frontend/nginx.conf` 中。
+- 最终三服务日志未发现 `ERROR`/`FATAL`/`Exception`/`Traceback`；5 行 `[Warning]` 均为 MySQL 初始化/自签 CA/pid-file 提示，不是应用运行错误。
+- 本节结果不改变第 7 节其余未执行边界：真实浏览器多分辨率人工走查与系统截图、WPS 实开与人工视觉验收、正式 PDF、Office/WPS 实开 XLSX、1 万条成绩性能专项压测、完整原始 AI 对话导出仍未完成。
+
+## 10. 结论
+
+- 数据库脚本在本地便携 MySQL 8.4.10 上从零重导成功，48 项完整性校验全部通过（48/48 PASS，FAIL = 0）；Docker Compose 容器 MySQL 8.4.13 的空卷初始化同样为 48/48 PASS。
 - 后端 `mvn clean verify` 在本机完成一次干净构建：109 个测试全部通过（0 失败、0 错误、0 跳过），可执行 jar 打包成功。
 - 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
 - 首次源码 ZIP 解压到全新目录后的复测通过：后端 109 tests 全通过（Maven 32.403 s），前端 2400 modules 构建成功（Vite 10.42 s）。
+- Docker Compose 实机部署通过：Docker Engine 29.10.2 / Docker Compose v5.8.1 下三服务 `healthy`，空卷初始化 SQL 48/48 PASS，扩展 HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均通过，最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 0。首次冒烟发现并修复 Nginx 安全响应头继承缺陷（15/16 → 18/18）。
 - 正式报告已按学校原版模板套版并生成 Word 文件：唯一一次 Microsoft Word 自动化实开成功更新 1 个目录与 69 个域并保存为 42 页，只读结构复核 40/40 PASS；原始 COM 记录为 `partial`（保存后哈希因文件占用失败，PDF 导出未尝试），按要求未重试；WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。
 - GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>，经负责人添加的仓库 Deploy Key 以 SSH 推送（未使用 `gh`、未强制推送）；该事项为代码托管状态，不构成本报告的自动化测试结论，详见 `docs/dev-log.md` 阶段 9。
-- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。
+- 以上为真实执行的自动化与部署验证证据；未执行的万级压测、真实浏览器走查、Office/WPS 实开、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。

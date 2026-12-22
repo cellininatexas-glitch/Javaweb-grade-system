@@ -8,10 +8,10 @@
 | 部署方式 | 状态 | 证据 |
 |---|---|---|
 | 本机开发方式（便携 MySQL 8.4.10 + `mvn` + `npm`） | **已实际执行** | `docs/04-test-report.md` 中的构建、测试与 SQL 校验记录 |
-| Docker Compose 三服务部署 | **配置文件已提供，本机未实机启动** | 本机无 Docker、无 WSL2（见 `docs/dev-log.md` 阶段 0/8）；`docker compose up -d --build` 等命令由项目负责人在具备 Docker 的机器上执行后回传结果 |
+| Docker Compose 三服务部署 | **已实机验证（2026-12-22）** | Docker Engine 29.10.2 + Docker Compose v5.8.1：三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过，最终日志 `ERROR/FATAL/Exception/Traceback` 为 0；证据见 `work/docker-validation/`（不进入仓库与 ZIP）与 `docs/04-test-report.md` 第 9 节 |
 | GitHub 远程推送 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；项目负责人添加仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`（未使用 `gh`，未强制推送），过程见 `docs/dev-log.md` 阶段 9 与本文第 5 节 |
 
-本文不会把“配置文件存在”写成“已验证可用”。第 4 节的 Compose 验证命令是交付给项目负责人在有 Docker 的环境执行的核对清单，尚未获得实测输出。
+本文只把真实执行过的内容写成已验证。第 4 节的 Compose 启动、健康检查、冒烟、重启/重建与空卷初始化已于 2026-12-22 实机执行通过；首次 HTTP 冒烟因 Nginx 安全响应头继承缺陷为 15/16，定位并修复 `frontend/nginx.conf` 后为 18/18。
 
 ## 2. 运行环境要求
 
@@ -22,9 +22,9 @@
 | Maven | 3.9+ | 3.9.9 |
 | Node.js | 20.19+ 或 22.12+（Vite 7 要求） | 24.19.0 |
 | npm | 10+ | 11.17.0 |
-| MySQL | 8.4 LTS（生成列唯一索引依赖 8.x；脚本校验使用 8.4 语法） | 8.4.10 |
+| MySQL | 8.4 LTS（生成列唯一索引依赖 8.x；脚本校验使用 8.4 语法） | 本地便携 8.4.10；Compose 容器 8.4.13 |
 | 浏览器 | Chrome / Edge 最新稳定版 | 未做真实浏览器多分辨率走查（仅前端构建与接口测试） |
-| Docker（仅方案 B 需要） | Docker Desktop + Compose v2 | 本机未安装，未实际验证 |
+| Docker（仅方案 B 需要） | Docker Desktop + Docker Compose | Docker Engine 29.10.2 + Docker Compose v5.8.1；三服务 `healthy` |
 
 端口约定（本地开发）：后端 `8080`、前端开发服务器 `5173`、MySQL `3307`（便携实例，避开被系统占用的 3306）。Docker Compose 只对外暴露前端端口（默认 `8080`，可由 `APP_PORT` 改为 `8081`）。
 
@@ -101,7 +101,7 @@ npm run dev
 | `MYSQL_USER` / `MYSQL_PASSWORD` | — | `grade_app` / `.env` 必填 | Compose 初始化应用账号 |
 | `APP_PORT` | — | `8080` | Compose 对外的前端端口（冲突可改 `8081`） |
 
-## 4. 方式 B：Docker Compose 部署（配置文件已就绪，未实机验证）
+## 4. 方式 B：Docker Compose 部署（已于 2026-12-22 实机验证）
 
 ### 4.1 交付文件
 
@@ -115,9 +115,9 @@ npm run dev
 | `frontend/nginx.conf` | SPA `try_files` 回退；`location /api/ { proxy_pass http://backend:8080/api/; }`；gzip；`client_max_body_size 6m`；`/healthz`；静态资源长缓存、`index.html` 不缓存；安全响应头 |
 | `frontend/.dockerignore` | 排除 `node_modules/`、`dist/`、`.env*` 等 |
 
-镜像标签：`mysql:8.4`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre`、`node:22-alpine`、`nginx:1.28-alpine`。以上为配置文件中的目标标签，未在本机实际拉取。
+镜像标签：`mysql:8.4`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre`、`node:22-alpine`、`nginx:1.28-alpine`。以上标签均已在 2026-12-22 实机拉取/构建；容器内 Nginx 为 `1.28.3`，`mysql:8.4` 实际运行 MySQL `8.4.13`，构建后的本地镜像大小约为 backend 697MB、frontend 94.9MB、mysql 1.09GB。
 
-### 4.2 启动步骤（由项目负责人在有 Docker 的机器上执行）
+### 4.2 启动步骤（已按此实机执行）
 
 ```powershell
 # 在项目根目录（docker-compose.yml 所在目录）
@@ -128,9 +128,9 @@ docker compose up -d --build
 docker compose ps
 ```
 
-预期：三个服务状态均为 `healthy`（MySQL 用 `mysqladmin ping`，后端用 `curl /actuator/health`，前端用 `wget /healthz`）；启动顺序由 `depends_on: condition: service_healthy` 保证（mysql → backend → frontend）。
+实机结果（2026-12-22）：三个服务状态均为 `healthy`（MySQL 用 `mysqladmin ping`，后端用 `curl /actuator/health`，前端用 `wget /healthz`）；启动顺序由 `depends_on: condition: service_healthy` 保证（mysql → backend → frontend）。最终只对外暴露 `0.0.0.0:8080 -> 80/tcp`，MySQL 3306 未映射到宿主机；自定义 bridge 网络为 `grade-system-net`，命名卷为 `grade-system-mysql-data`、`grade-system-uploads`。
 
-### 4.3 验证与冒烟
+### 4.3 验证与冒烟（已实机执行）
 
 ```powershell
 docker compose ps
@@ -149,6 +149,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -Con
 浏览器访问 `http://localhost:8080`（或 `.env` 中的 `APP_PORT`），用三类演示账号分别登录：`admin / Admin@123`、`teacher1 / Teacher@123`、`student1 / Student@123`，按报告与 README 的演示路径走查。
 
 > 说明：MySQL 官方镜像只在数据目录为空的**首次启动**执行 `/docker-entrypoint-initdb.d`。`docker-compose.yml` 将 `./sql` 只读挂载到该目录，因此首次启动会依次执行 `01_schema.sql`、`02_seed.sql`、`03_validate.sql`：`01_schema.sql` 先 `DROP TABLE IF EXISTS` 再建表，`02_seed.sql` 写入演示数据，`03_validate.sql` 为只读校验（结果输出到 MySQL 容器日志）；`sql/tools/` 子目录不会被执行。
+
+**实机冒烟摘要（2026-12-22）**：空卷首次初始化 `03_validate.sql` 输出 **48/48 PASS，FAIL = 0**；修复 Nginx 安全响应头继承问题后，扩展 HTTP/API 冒烟 **18/18 PASS**，覆盖 `/` SPA HTML、静态 JS 压缩与长缓存、`/`/静态资源/`/healthz` 三项安全头、`/login` history 回退、未登录 API 401、`admin`/`teacher1`/`student1` 登录与 `/auth/me` 权限数 37/12/6、管理员统计概览 200、teacher1 教学班范围 4 条、student1 本人成绩 10 条。完整结果见 `docs/04-test-report.md` 第 9 节与工作区 `work/docker-validation/`（不进入仓库与 ZIP）。
 
 ### 4.4 常用运维命令
 
@@ -169,6 +171,7 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 | 现象 | 可能原因 | 处理 |
 |---|---|---|
 | 首次启动后表不存在/无数据 | 数据卷中已有旧数据，初始化脚本不会重复执行 | 重置演示环境：`docker compose down -v` 后重新 `up -d --build`，查看 `docker compose logs mysql` 确认初始化脚本执行 |
+| `/` 或静态资源缺少 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` | Nginx 子级 `location` 中出现 `add_header` 后不会继承 `server` 级 `add_header` | 在对应 `location` 显式重复三项安全头并加 `always`；本次已修复 `frontend/nginx.conf` 并重建前端，冒烟由 15/16 提升为 18/18 |
 | backend 启动报数据库连接失败 | MySQL 尚未 healthy 或 `.env` 中 `MYSQL_USER/MYSQL_PASSWORD` 与 `DB_*` 不一致 | 查看 `docker compose logs mysql` 与 backend 日志；确认使用 `mysql:3306` 而非 `127.0.0.1`；健康检查通过后再观察 |
 | backend 容器健康检查失败 | 应用未启动完成或 `APP_JWT_SECRET` 少于 32 字节 | `docker compose logs backend`；确认 `.env` 中密钥长度，等待 `start_period` |
 | 前端页面正常但接口 502/404 | Nginx 代理地址或尾斜杠不匹配；backend 不健康 | 确认 `location /api/` 的 `proxy_pass http://backend:8080/api/;`；`docker compose ps` 检查 backend 是否 healthy |
@@ -177,12 +180,21 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 | Windows 下 MySQL 客户端参数异常 | PowerShell 将 `-h127.0.0.1` 解析异常 | 使用长参数 `--host=127.0.0.1 --port=3307` |
 | 修改了 `.env` 但后端仍是旧配置 | 环境变量在容器创建时注入 | `docker compose up -d --force-recreate backend` 或 `docker compose down` 后重新启动 |
 
-### 4.6 本机未执行项（如实记录）
+### 4.6 已执行验证与仍未执行项（如实记录）
 
-- 未执行 `docker compose up -d --build`、`docker compose ps`、`docker compose logs` 的实机验证，因为本机无 Docker 与 WSL2 且当前会话无管理员权限安装。上述“预期”与“排查”基于配置文件审查，不构成实测通过证据。
-- 未在真实浏览器中按 1024/1366/1920 宽度进行多分辨率人工走查；仅完成 `vue-tsc -b && vite build` 与前端源码级核对。
+**已执行（2026-12-22）**：
+
+- 在 Docker Engine 29.10.2 + Docker Compose v5.8.1 上执行 `docker compose up -d --build`、`docker compose ps`、`docker compose logs`、三服务健康检查与容器内 `/actuator/health`；三服务最终均 `healthy`，空卷初始化 SQL 48/48 PASS，扩展 HTTP/API 冒烟 18/18 PASS。
+- 执行 `docker compose restart`、`docker compose down`（保留卷）后 `docker compose up -d`、唯一一次 `docker compose down -v` 后空卷重建、最终 `docker compose up -d --build`，全部通过；`restart` 后操作日志 31 条，保留卷重建后数据保留且操作日志 34 条，`down -v` 空卷重建后恢复种子基线 22 条操作日志，最终为 28 条（含冒烟登录等写操作日志）。
+- 最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 0；`[Warning]` 共 5 行，均为 MySQL 空密码初始化、自签 CA、pid-file 权限提示，不是应用运行错误。
+- 修复真实缺陷：首次 HTTP 冒烟 15/16，根因为 Nginx 子级 `location` 的 `add_header` 不继承 `server` 级安全头；已在 `frontend/nginx.conf` 的静态资源与 `index.html` location 显式补全三项安全头并加 `always`，重建前端后 18/18 PASS。
+
+**仍未执行（不得视为通过）**：
+
+- 未在真实浏览器中按 1024/1366/1920 宽度进行多分辨率人工走查，也未取得系统界面截图；脚本化 HTTP/API 冒烟不等同于人工视觉验收。
 - 未用 Office/WPS 实际打开系统导出的 XLSX（已验证导出文件为合法 XLSX ZIP 结构与内容字段，见测试报告）。
 - 未执行 1 万条成绩规模专项压测；现有数据量为 1428 条成绩、1440 条名单。
+- 未完成 WPS 实开报告、人工视觉验收与正式 PDF 导出；正式 DOCX 的 Word COM 原始记录为 `partial`，未重试，也未调用 LibreOffice。
 
 ## 5. GitHub 托管（公开仓库已推送）
 
@@ -192,6 +204,7 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 - 后续项目负责人在 GitHub 创建仓库并添加带写权限的 Deploy Key，再以 SSH 完成推送（未使用 `gh`；私钥仅保存在本机 `~/.ssh`，不进入仓库）。
 - 远端仓库为 **SHA-256 对象格式**，本地原仓库为 SHA-1；推送时在独立目录 `work/github-push-sha256` 用 `git fast-export` → `git fast-import` 将本地 15 条历史转换为 SHA-256，再以 `--allow-unrelated-histories -s ours` 合并远端初始提交并推送 `main`，**未强制推送、未覆盖远端初始提交**。本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）。
 - 推送前已确认版本控制中无 `.env`、`target/`、`node_modules/`、`dist/`、根目录运行日志或上传附件（`.gitignore` 已覆盖）。
+- 后续 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 以普通 `git push origin main` 推送（未强制推送）；推送后本地 SHA-1 仓库为 17 次提交，SHA-256 副本为 19 次提交，均保持 113 个已跟踪文件。
 
 如需在其他机器重新克隆：
 

@@ -53,9 +53,11 @@
 | 测试 | JUnit / Mockito / AssertJ / MockMvc | JUnit 6.1.3；Mockito 5.24.0 |
 | 前端 | Vue 3 / TypeScript / Vite 7 | Vue 3.5.48；TS 5.9.3；Vite 7.3.8 |
 | 前端组件 | Element Plus / Pinia / Vue Router / Axios / ECharts | 2.14.10 / 3.0.4 / 4.6.5 / 1.22.0 / 6.1.0 |
-| 容器目标 | Maven/JDK 21、Temurin JRE 21、Node 22、Nginx 1.28、MySQL 8.4 | 配置已生成；本机无 Docker，未实机验证 |
+| 容器部署 | Docker Engine 29.10.2、Compose v5.8.1、Nginx 1.28.3、MySQL 镜像 8.4（容器运行 8.4.13） | 2026-12-22 实机验证通过：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS |
 
 Jackson 3.1.9 为 Boot 4 默认 JSON 实现；JJWT 运行时仍传递 Jackson 2.21.9，属已知依赖边界，不影响构建与测试。
+
+本地开发与自动化测试使用便携 MySQL 8.4.10；Docker Compose 使用 `mysql:8.4` 镜像，2026-12-22 实机运行时容器内版本为 MySQL 8.4.13，二者均为 8.4 LTS。
 
 ## 4. 系统架构
 
@@ -70,7 +72,7 @@ flowchart LR
       C --> B --> M
     end
     S --> C
-    M --> DB[(MySQL 8.4.10<br/>19 张表 / InnoDB / utf8mb4)]
+    M --> DB[(MySQL 8.4<br/>本地 8.4.10 / 容器 8.4.13<br/>19 张表 / InnoDB / utf8mb4)]
     B --> F[本地 uploads<br/>变更申请附件]
 ```
 
@@ -117,9 +119,9 @@ grade-system/
 
 ## 6. 快速开始
 
-### 6.1 方式 A：Docker Compose（配置文件已完成，本机未实测）
+### 6.1 方式 A：Docker Compose（已于 2026-12-22 实机验证，推荐）
 
-环境：Docker Desktop（Docker Compose v2），可联网拉取 `mysql:8.4`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre`、`node:22-alpine`、`nginx:1.28-alpine`。
+环境：Docker Desktop（含 Docker Compose），可联网拉取 `mysql:8.4`、`maven:3.9-eclipse-temurin-21`、`eclipse-temurin:21-jre`、`node:22-alpine`、`nginx:1.28-alpine`。本次实机验证环境为 Docker Engine 29.10.2、Docker Compose v5.8.1（Linux amd64 容器）。
 
 ```powershell
 Copy-Item .env.example .env
@@ -137,7 +139,7 @@ docker compose down          # 保留数据卷
 docker compose down -v       # 清空数据库与上传卷，下一次 up 重新初始化
 ```
 
-> 当前工作机没有 Docker/WSL，因此上述 Compose 启动属于**未实机验证**；详细步骤与排障见 `docs/05-deployment.md`。
+> 上述 Compose 启动已于 2026-12-22 在 Docker Engine 29.10.2 + Docker Compose v5.8.1 上实机验证：三服务 `healthy`，空卷初始化 `03_validate.sql` 为 **48/48 PASS**，扩展 HTTP/API 冒烟 **18/18 PASS**；`restart`、`down` 保留卷重建、唯一一次 `down -v` 后空卷初始化与最终 `up -d --build` 均通过，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0。首次冒烟发现并修复了 `frontend/nginx.conf` 中安全响应头被 `add_header` 继承规则覆盖的缺陷（15/16 → 18/18）。详细步骤、结果与排障见 `docs/05-deployment.md` 第 4 节及 `docs/04-test-report.md` 第 9 节。
 
 ### 6.2 方式 B：本机开发启动（已实际使用）
 
@@ -213,7 +215,9 @@ npm run dev
 - 前端构建：`npm ci && npm run build`（`vue-tsc -b && vite build`）。
 - 最终一轮复测的精确命令、时间、统计与未执行项统一记录在 `docs/test-report.md` / `docs/04-test-report.md`。
 
-本机未执行：Docker Compose 实机启动、1 万条成绩性能专项、真实 Chrome/Edge 多分辨率手工走查、Office/WPS 打开导出的兼容性人工确认。
+已执行：Docker Compose 实机部署、三服务健康检查、空卷初始化 SQL 48/48 PASS 与 HTTP/API 冒烟 18/18 PASS（2026-12-22，详见 `docs/04-test-report.md` 第 9 节）。
+
+仍未执行：1 万条成绩性能专项、真实 Chrome/Edge 多分辨率人工走查与系统截图、Office/WPS 实际打开导出的 XLSX、WPS 实开报告与人工视觉验收、正式 PDF 导出。
 
 ## 10. 常见问题
 
@@ -223,7 +227,7 @@ npm run dev
 4. **Windows PowerShell 解析 MySQL `-h` 参数异常**：使用长参数 `--host=127.0.0.1 --port=3307`。
 5. **上传附件失败**：只接受真实 PDF/PNG/JPG 内容，最大 5MB；确保 `APP_UPLOAD_DIR` 可写。
 6. **JWT 配置错误**：`APP_JWT_SECRET` 至少 32 字节；退出接口为无状态语义，服务端不维护 token 黑名单。
-7. **演示数据时间**：当前日期为 2026-12-21；其他日期演示时录入窗口是否开放以数据库 `semester` 配置和当前系统时间为准。
+7. **演示数据时间**：演示数据与录入窗口按 2026-12-21 基线构造，2026-12-22 Docker 实机验证时仍在窗口内；其他日期演示时录入窗口是否开放以数据库 `semester` 配置和当前系统时间为准。
 
 ## 11. 文档索引与 AI 使用
 
@@ -236,4 +240,4 @@ npm run dev
 - `docs/dev-log.md`：阶段 0—11 真实开发记录
 - `AI使用说明.md`：AI 工具、分工、核验与原始对话导出状态
 
-> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>（经负责人添加的仓库 Deploy Key 以 SSH 推送，未使用 `gh`；过程见 `docs/dev-log.md` 阶段 9）。
+> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>（经负责人添加的仓库 Deploy Key 以 SSH 推送，未使用 `gh`；过程见 `docs/dev-log.md` 阶段 9）。Docker Compose 实机验证已于 2026-12-22 完成：三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，Nginx 安全响应头继承缺陷已修复并回归；详见 `docs/dev-log.md` 阶段 8。

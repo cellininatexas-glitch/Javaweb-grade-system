@@ -14,7 +14,7 @@
 2. 认证采用无状态 JWT，不依赖服务端 Session；密码只存 BCrypt 哈希。
 3. 权限采用“菜单/按钮权限码 + Service 数据范围”双重校验，前端隐藏不能替代后端鉴权。
 4. 成绩、变更申请和成绩审计日志禁止删除；关键写操作均有事务与日志。
-5. Docker 配置必须可复现，但本机没有 Docker/WSL，因此只能标记为“配置已生成、未实机启动”。
+5. Docker 配置必须可复现；2026-12-22 已在 Docker Engine 29.10.2 + Compose v5.8.1 上实机验证三服务部署、空卷初始化、HTTP/API 冒烟、重启/重建与日志检查。
 
 ## 2. 总体架构
 
@@ -212,8 +212,8 @@ flowchart LR
 ```
 
 - `docker-compose.yml` 定义 `mysql`、`backend`、`frontend` 三个服务与两个命名卷；MySQL 通过健康检查后启动 backend，backend 健康后启动 frontend。
-- 后端使用 `docker` profile，关闭 Swagger，使用非 root 用户运行；前端 Nginx 配置 `/api/` 反向代理、SPA 回退、静态资源缓存和 `/healthz`。
-- 本机缺少 Docker/WSL，Compose 未实机运行；此限制不影响已执行的 Maven/Node 构建与 SQL 验证，但部署路径必须在具备 Docker 的机器上按 `docs/05-deployment.md` 复测。
+- 后端使用 `docker` profile，关闭 Swagger，使用非 root 用户运行；前端 Nginx 配置 `/api/` 反向代理、SPA 回退、静态资源缓存、`/healthz` 与安全响应头（子级 `location` 中显式保留，避免 `add_header` 继承丢失）。
+- 2026-12-22 实机验证：三服务 `healthy`，空卷初始化 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化与最终 `up -d --build` 均通过，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0。Docker 验证与本地 Maven/Node/SQL 验证结果相互独立且均已留痕，详见 `docs/05-deployment.md` 第 4 节与 `docs/04-test-report.md` 第 9 节。
 
 ## 8. 设计取舍与已知边界
 
