@@ -31,7 +31,7 @@ Get-Location
 | Git | `git --version` | `git version 2.55.0.windows.3` | 可用 |
 | Git 身份 | `git config --global user.name/email` | 未配置（全局 config 不可读） | 仓库内使用**本地**配置（Project Maintainer / maintainer@users.noreply.github.com），不写全局配置 |
 | Docker | `Get-Command docker` → 缺失；`wsl --status` | Docker 未安装；WSL 未安装（提示需 `wsl --install`，需管理员并重启） | **本机无法实测 Docker**；当前会话非管理员，不能安装。阶段 8 生成真实部署文件与操作步骤，验证状态如实标注为“未在本机执行” |
-| gh CLI | `Get-Command gh` → 缺失 | 无 | 阶段 9 仅完成本地 Git 历史与推送步骤，不声称已推送 |
+| gh CLI | `Get-Command gh` → 缺失 | 无 | 开发阶段本机无 `gh`；阶段 9 先完成本地 Git 历史，后续由负责人添加仓库 Deploy Key 后改用 SSH 完成远程推送（未使用 `gh`） |
 | MySQL | `Get-Command mysql` → 缺失 | 系统未安装 MySQL 客户端/服务端；3306 端口已被系统受保护进程占用 | 在工作区自行部署 **MySQL 8.4.10 便携版**（见 0.3） |
 | Python | `python --version` | `3.10.5`，已装 `python-docx 1.2.0`、`openpyxl 3.1.5`、`matplotlib 3.10.9`、`pillow 12.3.0`、`lxml 6.1.3`、`requests 2.34.2` | 用于种子数据生成、报告草稿与辅助校验 |
 | 操作系统 | `[Environment]::OSVersion.VersionString` | Windows 11 家庭版中文版，`Microsoft Windows NT 10.0.26200.0` | — |
@@ -50,7 +50,7 @@ Get-Location
    docker run --rm hello-world
    ```
    完成后回传以上命令输出与截图，再执行阶段 8 的 `docker compose up -d --build` 等真实验证。**在此之前绝不声称 Docker 已验证。**
-2. **GitHub 凭据 / gh**：需项目负责人登录自己的 GitHub 账号并创建仓库（步骤见本日志阶段 9 与 `docs/05-deployment.md` 第 5 节）。
+2. **GitHub 凭据 / gh**：开发阶段本机无 `gh` 与 GitHub 凭据；后续由项目负责人创建仓库并添加带写权限的 Deploy Key，再以 SSH 完成远程推送，过程见本日志阶段 9 与 `docs/05-deployment.md` 第 5 节。
 3. **学校报告模板《Java Web 课程设计报告模板 .docx》**：阶段 0 在 `Documents`、`Desktop`、`Downloads` 中暂未检索到；后续负责人补充提供 `D:/cxdownload/Java Web课程设计报告模板 .docx`，阶段 10 已按该原版模板完成正式 DOCX 套版、目录/域更新与只读结构复核。WPS 未实开，人工视觉验收与正式 PDF 导出仍待负责人完成。
 
 ### 0.3 便携式 MySQL 8.4.10 实际部署（替代缺失的本机 MySQL）
@@ -210,16 +210,21 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 - `frontend/Dockerfile`：`node:22-alpine` 构建 → `nginx:1.28-alpine` 提供 SPA 静态资源；`frontend/nginx.conf` 配置 SPA 回退、`/api` 反向代理、静态资源缓存。
 - `docker-compose.yml`：`mysql`（`mysql:8.4`，初始化脚本只读挂载 `sql/01_schema.sql`、`02_seed.sql`、`03_validate.sql` 到 `/docker-entrypoint-initdb.d`，数据卷持久化，健康检查）、`backend`（依赖 mysql 健康，读取 `.env` 的 DB/JWT/CORS 变量，健康检查 `/actuator/health`）、`frontend`（依赖 backend 健康，映射 `APP_PORT` 默认 8080）。
 - `.env.example`：全部变量示例与必填说明（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`APP_JWT_SECRET` ≥32 字节等）。
-- `docs/05-deployment.md`：验证状态声明、本机开发启动、Compose 启动/验证/运维/重置、故障排查、GitHub 推送步骤、演示账号与路径。
+- `docs/05-deployment.md`：验证状态声明、本机开发启动、Compose 启动/验证/运维/重置、故障排查、GitHub 托管与推送记录、演示账号与路径。
 
 **未实机执行**：本机无 Docker 与 WSL2，且当前会话无管理员权限安装；因此 `docker compose up -d --build`、三服务 healthy、容器内接口冒烟、全新卷初始化、重启/重建验证与日志无 ERROR 检查均**未执行**，不得写成通过。项目负责人需在有 Docker 的机器上按 `docs/05-deployment.md` 第 4 节执行并回传输出，再补充 Docker 截图与验收记录。
 
-## 阶段 9：GitHub 代码管理（本地历史完成，远程推送未执行）
+## 阶段 9：GitHub 代码管理（远程推送已完成）
 
-- 本机无 `gh` CLI，亦无 GitHub 凭据；**未创建远程仓库、未执行 `git push`**，因此当前没有可访问的 GitHub 仓库链接，不声称已上传。
-- 本地仓库提交历史按阶段推进，共 12 个代码/配置/测试/文档提交（各阶段提交），提交信息使用 `feat/fix/test/chore/docs` 前缀；本日志与配套文档提交后历史进一步增加。
+- 开发阶段本机无 `gh` CLI，亦无 GitHub 凭据，最初仅完成本地 Git 历史与推送步骤，未创建远程仓库、未执行 `git push`。
+- 本地仓库提交历史按阶段推进，最初为 12 个代码/配置/测试/文档提交（各阶段提交），提交信息使用 `feat/fix/test/chore/docs` 前缀；本日志与配套文档提交后历史进一步增加。
 - 已核对 `git ls-files`：无 `target/`、`node_modules/`、`dist/`、`.env`、日志、上传附件或压缩包；`.env.example` 仅含示例值。
-- 项目负责人在具备 GitHub 凭据的机器上执行：
+- **后续实际推送（最终状态）**：项目负责人在 GitHub 创建公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system> 并添加带写权限的仓库 Deploy Key；随后使用该 Deploy Key 以 SSH 完成推送（未使用 `gh` CLI；私钥仅保存在本机 `~/.ssh`，不进入仓库，仓库中不保存任何凭据）。
+- 远端仓库为 **SHA-256 对象格式**（初始提交 `已匿名化的历史初始提交`，仅含 README），本地原仓库为 SHA-1，直接 fetch 报 `fatal: mismatched algorithms: client sha1; server sha256`。未重复尝试直接操作该远端，改为在独立目录 `work/github-push-sha256` 以 `git init --object-format=sha256` 初始化 SHA-256 仓库，用 `git fast-export` → `git fast-import` 转换本地历史，再以 `git merge --allow-unrelated-histories -s ours origin/main` 合并远端初始提交。
+- 推送命令为普通 `git push origin main`，**未使用强制推送**，远端初始提交与本地完整历史均保留。首次推送后远端 `main` 为 `已匿名化的历史合并提交`（转换后的 15 条本地提交 + 远端初始提交 + 合并提交，共 17 条）；本次 GitHub 状态回填提交推送后，远端提交历史在此基础上前进。
+- 本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）；SHA-256 转换与推送副本位于 `work/github-push-sha256`，后续文档同步以该副本推送远端为准。
+- 开发阶段交付给负责人的推送步骤（历史记录，已由上述实际推送完成）：
+
   ```powershell
   # 1) 在 GitHub 网页新建空仓库（不要勾选 README/.gitignore/License），例如 grade-system
   # 2) 在项目根目录执行（替换为你的用户名与仓库名）
@@ -227,9 +232,8 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
   git branch -M main
   git push -u origin main
   ```
-- 推送完成后需回传仓库 URL，并在 README 顶部补充链接；同时确认 GitHub 页面无 `target/node_modules/dist/.env` 等文件。
 
-门禁状态：本地提交历史与忽略规则已满足；**远程仓库可访问与推送证据未完成（环境限制）**，不将本阶段标为全部通过。
+门禁状态：本地提交历史与忽略规则已满足；**远程仓库可公开访问、SSH 推送成功、远端 `main` 已包含转换后的完整历史**，本阶段最终状态为完成。
 
 ## 阶段 10：设计报告套版与 Word 更新（正式 DOCX 已生成，COM 记录为 partial）
 
@@ -247,13 +251,13 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 
 最终归档与交付检查的真实结果：
 
-- 最终状态：本轮文档回填提交后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；仓库未配置远程、未执行 GitHub 推送。
+- 最终状态：前一阶段文档回填后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；GitHub 状态回填提交后本地 SHA-1 仓库为 **16 次提交、113 个已跟踪文件**。原仓库未配置 remote，远程推送通过 SHA-256 转换副本 `work/github-push-sha256` 完成，公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>。
 - 首次基于仓库 HEAD 的 `git archive` 源码包为 **362,793 字节**、155 个 ZIP 条目（解压后 112 个实际文件），严格小于 2,000,000 字节；包含 `sql/01_schema.sql`、`sql/02_seed.sql`、`sql/03_validate.sql`，不含 `.git/`、`target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件。
 - 首次源码包解压到 `work/verify-zip-20261221/grade-system/` 后完成真实复测：便携 MySQL 8.4.10 重导 `grade_system_test` 成功（19 表、240 名学生、1428 条成绩）；`mvn clean verify -f backend/pom.xml` 得到 **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，32.403 s**，生成可执行 jar；`npm ci` 得到 147 packages、0 vulnerabilities，`npm run build` 转换 **2400 modules** 并成功（Vite 10.42 s）。
 - 最终文档回填并提交后按最终 HEAD 再次执行 `git archive` 生成交付源码 ZIP；交付前实测其严格小于 2,000,000 字节，关键成员为更新后版本，三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。
 - 正式报告 DOCX 为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`），已按学校原版模板套版并完成只读结构复核 40/40 PASS。唯一一次 Word COM 成功更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后哈希因文件占用报错，PDF 导出未尝试，按要求未重试。旧版草稿 DOCX/PDF 已仅作为历史证据归档至工作区 `work/`，不列入交付目录。
 - 交付材料另含工作区 `outputs/AI使用说明.md` 与仓库内同源副本 `AI使用说明.md`；两者保持完全同步，如实说明 AI 参与范围、真实测试结果、无完整原始 AI 对话导出与全部未执行限制。
-- 未执行/未完成边界保持不变：Docker Compose 实机启动、GitHub 远程推送、完整 AI 原始对话导出、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。
+- 未执行/未完成边界保持不变：Docker Compose 实机启动、完整 AI 原始对话导出、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。（GitHub 远程推送已在阶段 9 完成，不再列为未完成项。）
 
 ## 最终状态汇总
 
@@ -268,17 +272,16 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 | 6 前后端联调 | 完成（未做真实浏览器走查） | 全部页面接真实接口；`npm run build` 成功 |
 | 7 测试 | 完成 | 109 tests 全通过；54 条用例记录 + 84 组索引；未执行项已声明 |
 | 8 Docker | 配置完成，**未实机验证** | 本机无 Docker/WSL2；命令与排查步骤已交付 |
-| 9 GitHub | 本地历史完成，**未推送** | 无 gh/凭据；推送步骤已交付 |
+| 9 GitHub | **已完成（已推送公开仓库）** | 开发阶段无 gh/凭据，仅完成本地历史；后经负责人添加 Deploy Key，以 SSH 将 SHA-256 转换历史合并远端初始提交后推送至 <https://github.com/cellininatexas-glitch/Javaweb-grade-system> |
 | 10 设计报告 | 学校原版模板正式 DOCX；Word COM 记录 partial | 已套版并经唯一一次 Word COM 更新目录/域、保存为 42 页（1 个目录、69 个域、16 个表格、8 张内嵌图），只读复核 40/40 PASS；保存后哈希因占用失败，PDF 导出未尝试且未重试；WPS 未实开、人工视觉验收待完成 |
 | 11 最终整理 | 完成（限制项另列） | 首次 ZIP 解压复测通过；最终源码 ZIP、同步后的 AI 说明与正式 DOCX 已落盘并复核；当前没有正式 PDF |
 
 ### 始终未执行 / 未取得的事项（不得误写为完成）
 
 1. Docker Compose 三服务实机启动、容器内冒烟、全新卷初始化、日志无 ERROR 检查。
-2. GitHub 远程推送与公开仓库链接。
-3. WPS 实开、报告人工视觉验收与正式 PDF 导出；正式 DOCX 已按学校原版模板套版并经唯一一次 Word COM 更新目录/域后保存（42 页），但保存后哈希因文件占用失败，PDF 导出未尝试且按要求未重试。
-4. 完整原始 AI 对话 Markdown 导出（多工具/多轮记录未保存为原始可导出文件，`AI使用说明.md` 如实说明，不伪造）。
-5. 真实 Chrome/Edge 多分辨率人工走查与系统界面截图。
-6. Office/WPS 实际打开导出的 XLSX 文件。
-7. 1 万条成绩性能专项压测（当前成绩数据 1428 条；整轮 Maven 测试 42.714 s 不等于性能压测结论）。
-8. P1/P2 未实现功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题等），详见 `README.md` 与 `docs/01-requirements.md`。
+2. WPS 实开、报告人工视觉验收与正式 PDF 导出；正式 DOCX 已按学校原版模板套版并经唯一一次 Word COM 更新目录/域后保存（42 页），但保存后哈希因文件占用失败，PDF 导出未尝试且按要求未重试。
+3. 完整原始 AI 对话 Markdown 导出（多工具/多轮记录未保存为原始可导出文件，`AI使用说明.md` 如实说明，不伪造）。
+4. 真实 Chrome/Edge 多分辨率人工走查与系统界面截图。
+5. Office/WPS 实际打开导出的 XLSX 文件。
+6. 1 万条成绩性能专项压测（当前成绩数据 1428 条；整轮 Maven 测试 42.714 s 不等于性能压测结论）。
+7. P1/P2 未实现功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题等），详见 `README.md` 与 `docs/01-requirements.md`。

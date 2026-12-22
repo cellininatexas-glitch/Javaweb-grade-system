@@ -14,7 +14,7 @@
 | 前端依赖安装与生产构建 | `npm ci` → `npm run build`（Node 24.19.0 / npm 11.17.0） | **0 vulnerabilities；vue-tsc + vite 构建成功，2400 modules，10.89 s** | 本文第 5 节、`frontend/dist/` |
 | 源码压缩包解压复测 | 首次源码 ZIP 解压到全新目录后重导测试库并重跑后端测试与前端构建 | **后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）**；最终包校验见第 8 节 | 本文第 8 节、`docs/dev-log.md` 阶段 11 |
 
-**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、GitHub 远程推送、WPS 实开报告与人工视觉验收、正式 PDF 导出。详见第 7 节。
+**未执行项（不得视为通过）**：Docker Compose 实机启动、1 万条成绩性能专项压测、真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查、Office/WPS 实际打开导出的 XLSX、WPS 实开报告与人工视觉验收、正式 PDF 导出。详见第 7 节。
 
 ## 2. 测试环境
 
@@ -245,9 +245,10 @@ vite v7.3.8 building client environment for production...
 | 真实 Chrome/Edge 1024/1366/1920 宽度人工走查 | **未执行** | 本会话无可用浏览器自动化/人工走查证据；已做前端类型检查与生产构建，界面结果需人工复核 |
 | Office/WPS 实际打开导出的 XLSX | **未执行** | 已验证导出为合法 XLSX ZIP 结构及内容字段；未在 Office/WPS 中实开 |
 | 截图（系统界面） | **未提供** | 未获得真实浏览器截图；报告中的统计图为 MySQL 真实数据生成的“数据图表，非系统截图”，不冒充界面截图 |
-| GitHub 推送与公开仓库链接 | **未执行** | 本机无 `gh` CLI 与凭据；本地 Git 提交完整，推送命令见 `docs/dev-log.md` 阶段 9 与 `docs/05-deployment.md` 第 5 节 |
 | Word/WPS 报告实开、人工视觉验收与正式 PDF | **部分完成** | 正式 DOCX 已完成学校原版模板套版、唯一一次 Microsoft Word 自动化打开、更新目录/域并保存（42 页；原始记录 `partial`：保存后哈希因文件占用失败，PDF 导出未尝试，未重试）；只读结构复核 40/40 PASS；WPS 未实开，人工视觉验收待负责人完成，当前无正式 PDF |
 | P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
+
+> **已完成项说明（不计入未执行项）**：GitHub 远程推送已在交付前完成，公开仓库为 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；由项目负责人添加带写权限的仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`，未使用 `gh`、未强制推送、未覆盖远端初始提交。详见 `docs/dev-log.md` 阶段 9。
 
 ## 8. 源码压缩包解压复测与最终 Word 实开核验
 
@@ -270,4 +271,5 @@ vite v7.3.8 building client environment for production...
 - 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
 - 首次源码 ZIP 解压到全新目录后的复测通过：后端 109 tests 全通过（Maven 32.403 s），前端 2400 modules 构建成功（Vite 10.42 s）。
 - 正式报告已按学校原版模板套版并生成 Word 文件：唯一一次 Microsoft Word 自动化实开成功更新 1 个目录与 69 个域并保存为 42 页，只读结构复核 40/40 PASS；原始 COM 记录为 `partial`（保存后哈希因文件占用失败，PDF 导出未尝试），按要求未重试；WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。
-- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开、GitHub 推送、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。
+- GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>，经负责人添加的仓库 Deploy Key 以 SSH 推送（未使用 `gh`、未强制推送）；该事项为代码托管状态，不构成本报告的自动化测试结论，详见 `docs/dev-log.md` 阶段 9。
+- 以上为真实执行的自动化证据；未执行的 Docker、万级压测、真实浏览器走查、Office/WPS 实开、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。

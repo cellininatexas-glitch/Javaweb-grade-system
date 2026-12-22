@@ -4,6 +4,8 @@
 > 负责人：课程设计项目组｜指导教师：课程指导教师  
 > 2026—2027 学年第一学期
 
+> 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>
+
 基于 **Spring Boot 4.2.1 + Vue 3.5 + MySQL 8.4** 的高校成绩管理课程设计。系统围绕管理员（教务）、教师、学生三类角色，实现从基础教务数据、教学班名单、成绩录入计算、提交审核、退回重提、已通过成绩变更审批，到统计分析与 Excel 导出的完整业务闭环。
 
 > 说明：所有数据、账号与姓名均为课程演示用途的虚构数据；仓库与部署示例中的密码、JWT 密钥只能用于本地演示。
@@ -234,4 +236,4 @@ npm run dev
 - `docs/dev-log.md`：阶段 0—11 真实开发记录
 - `AI使用说明.md`：AI 工具、分工、核验与原始对话导出状态
 
-> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 推送尚未执行，推送命令见 `docs/dev-log.md`。
+> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>（经负责人添加的仓库 Deploy Key 以 SSH 推送，未使用 `gh`；过程见 `docs/dev-log.md` 阶段 9）。

@@ -9,7 +9,7 @@
 |---|---|---|
 | 本机开发方式（便携 MySQL 8.4.10 + `mvn` + `npm`） | **已实际执行** | `docs/04-test-report.md` 中的构建、测试与 SQL 校验记录 |
 | Docker Compose 三服务部署 | **配置文件已提供，本机未实机启动** | 本机无 Docker、无 WSL2（见 `docs/dev-log.md` 阶段 0/8）；`docker compose up -d --build` 等命令由项目负责人在具备 Docker 的机器上执行后回传结果 |
-| GitHub 远程推送 | **未执行** | 本机无 `gh` CLI 与 GitHub 凭据；本地 Git 历史完整，推送步骤见 `docs/dev-log.md` 阶段 9 与本文第 5 节 |
+| GitHub 远程推送 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；项目负责人添加仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`（未使用 `gh`，未强制推送），过程见 `docs/dev-log.md` 阶段 9 与本文第 5 节 |
 
 本文不会把“配置文件存在”写成“已验证可用”。第 4 节的 Compose 验证命令是交付给项目负责人在有 Docker 的环境执行的核对清单，尚未获得实测输出。
 
@@ -184,19 +184,23 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 - 未用 Office/WPS 实际打开系统导出的 XLSX（已验证导出文件为合法 XLSX ZIP 结构与内容字段，见测试报告）。
 - 未执行 1 万条成绩规模专项压测；现有数据量为 1428 条成绩、1440 条名单。
 
-## 5. GitHub 托管（本地历史已完成，远程推送未执行）
+## 5. GitHub 托管（公开仓库已推送）
 
-本机无 `gh` CLI、无 GitHub 凭据，因此只在项目目录内初始化了本地 Git 仓库并完成多次有意义提交（见 `docs/dev-log.md`）。项目负责人登录自己的 GitHub 账号后执行：
+公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>（SSH：`git@github.com:cellininatexas-glitch/Javaweb-grade-system.git`，默认分支 `main`）。
+
+- 开发阶段本机无 `gh` CLI 与 GitHub 凭据，仅在项目目录内初始化本地 Git 仓库并完成多次有意义提交（见 `docs/dev-log.md` 阶段 9）。
+- 后续项目负责人在 GitHub 创建仓库并添加带写权限的 Deploy Key，再以 SSH 完成推送（未使用 `gh`；私钥仅保存在本机 `~/.ssh`，不进入仓库）。
+- 远端仓库为 **SHA-256 对象格式**，本地原仓库为 SHA-1；推送时在独立目录 `work/github-push-sha256` 用 `git fast-export` → `git fast-import` 将本地 15 条历史转换为 SHA-256，再以 `--allow-unrelated-histories -s ours` 合并远端初始提交并推送 `main`，**未强制推送、未覆盖远端初始提交**。本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）。
+- 推送前已确认版本控制中无 `.env`、`target/`、`node_modules/`、`dist/`、根目录运行日志或上传附件（`.gitignore` 已覆盖）。
+
+如需在其他机器重新克隆：
 
 ```powershell
-# 1) 在 GitHub 网页新建空仓库（不要勾选 README/.gitignore/License），例如 grade-system
-# 2) 在项目根目录添加远程并推送（替换为你的用户名与仓库名）
-git remote add origin https://github.com/<你的用户名>/grade-system.git
-git branch -M main
-git push -u origin main
+# SSH（需配置对该仓库有权限的密钥）
+git clone git@github.com:cellininatexas-glitch/Javaweb-grade-system.git
+# 或 HTTPS（公开仓库可直接克隆）
+git clone https://github.com/cellininatexas-glitch/Javaweb-grade-system.git
 ```
-
-若使用 SSH：`git remote add origin git@github.com:<你的用户名>/grade-system.git`。推送后确认仓库可访问、README 渲染正常、默认分支为 `main`。推送前请再次确认没有 `.env`、`target/`、`node_modules/`、`dist/`、日志或上传附件被纳入版本控制（`.gitignore` 已覆盖）。
 
 ## 6. 演示账号与演示路径
 
