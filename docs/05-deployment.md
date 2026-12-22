@@ -9,7 +9,7 @@
 |---|---|---|
 | 本机开发方式（便携 MySQL 8.4.10 + `mvn` + `npm`） | **已实际执行** | `docs/04-test-report.md` 中的构建、测试与 SQL 校验记录 |
 | Docker Compose 三服务部署 | **已实机验证（2026-12-22）** | Docker Engine 29.10.2 + Docker Compose v5.8.1：三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过，最终日志 `ERROR/FATAL/Exception/Traceback` 为 0；证据见 `work/docker-validation/`（不进入仓库与 ZIP）与 `docs/04-test-report.md` 第 9 节 |
-| GitHub 远程推送 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；项目负责人添加仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`（未使用 `gh`，未强制推送），过程见 `docs/dev-log.md` 阶段 9 与本文第 5 节 |
+| GitHub 远程推送与隐私清理 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；项目负责人添加仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`（未使用 `gh`）；最终隐私清理阶段重写 `main` 历史并用 `git push --force-with-lease origin main` 更新远端，个人身份信息、旧提交引用及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名和 JWT 默认密钥中的学校标识均已脱敏，过程见 `docs/dev-log.md` 阶段 9 与本文第 5 节 |
 
 本文只把真实执行过的内容写成已验证。第 4 节的 Compose 启动、健康检查、冒烟、重启/重建与空卷初始化已于 2026-12-22 实机执行通过；首次 HTTP 冒烟因 Nginx 安全响应头继承缺陷为 15/16，定位并修复 `frontend/nginx.conf` 后为 18/18。
 
@@ -93,7 +93,7 @@ npm run dev
 | `DB_PASSWORD` | `Grade@2026App`（演示默认） | `${MYSQL_PASSWORD}`（必填） | 应用数据库密码 |
 | `APP_JWT_SECRET` | 本地开发内置默认值 | `${APP_JWT_SECRET}`（必填，≥32 字节） | HS256 签名密钥；部署必须替换 |
 | `APP_JWT_EXPIRE_MINUTES` | `120` | `120` | JWT 有效期（分钟） |
-| `APP_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 同左 | 允许跨域来源（Nginx 同源代理下不涉及跨域） |
+| `APP_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | `http://localhost:8080,http://127.0.0.1:8080` | 允许的浏览器来源；浏览器同源 POST 仍会携带 `Origin`，必须列入白名单；修改 `APP_PORT` 或使用域名时同步覆盖 |
 | `APP_UPLOAD_DIR` | `./uploads` | `/app/uploads` | 成绩变更附件目录（挂载命名卷 `uploads_data`） |
 | `SWAGGER_ENABLED` | `true` | docker profile 强制关闭 | springdoc 开关 |
 | `MYSQL_ROOT_PASSWORD` | — | `.env` 必填 | Compose 中 MySQL root 密码 |
@@ -152,6 +152,8 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/login -Con
 
 **实机冒烟摘要（2026-12-22）**：空卷首次初始化 `03_validate.sql` 输出 **48/48 PASS，FAIL = 0**；修复 Nginx 安全响应头继承问题后，扩展 HTTP/API 冒烟 **18/18 PASS**，覆盖 `/` SPA HTML、静态 JS 压缩与长缓存、`/`/静态资源/`/healthz` 三项安全头、`/login` history 回退、未登录 API 401、`admin`/`teacher1`/`student1` 登录与 `/auth/me` 权限数 37/12/6、管理员统计概览 200、teacher1 教学班范围 4 条、student1 本人成绩 10 条。完整结果见 `docs/04-test-report.md` 第 9 节与工作区 `work/docker-validation/`（不进入仓库与 ZIP）。
 
+**浏览器登录 CORS 缺陷修复（2026-12-22）**：真实浏览器从 `http://localhost:8080/login` 登录时，`POST /api/v1/auth/login` 返回 `403`（响应体 `Invalid CORS request`）。根因是后端 CORS 白名单仅含开发端口 `5173`，而浏览器同源 POST 仍携带 `Origin: http://localhost:8080`，被 Spring Security 在进入登录接口前拒绝。修复：`backend/src/main/resources/application-docker.yml` 与 `docker-compose.yml` 将 Docker 默认白名单设为 `http://localhost:8080,http://127.0.0.1:8080`（支持 `APP_CORS_ORIGINS` 覆盖），`.env.example` 补充说明。仅重建 `backend` 后定向回归 **10/10 PASS**：带 `Origin` 的三角色登录与 `/auth/me` 权限 37/12/6 全部通过，预检 200，非法来源仍 403，无 `Origin` 客户端不受影响。证据：`work/docker-validation/44-cors-login-after-fix.txt/.json`、`45-cors-backend-rebuild.log`。
+
 ### 4.4 常用运维命令
 
 ```powershell
@@ -172,6 +174,7 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 |---|---|---|
 | 首次启动后表不存在/无数据 | 数据卷中已有旧数据，初始化脚本不会重复执行 | 重置演示环境：`docker compose down -v` 后重新 `up -d --build`，查看 `docker compose logs mysql` 确认初始化脚本执行 |
 | `/` 或静态资源缺少 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` | Nginx 子级 `location` 中出现 `add_header` 后不会继承 `server` 级 `add_header` | 在对应 `location` 显式重复三项安全头并加 `always`；本次已修复 `frontend/nginx.conf` 并重建前端，冒烟由 15/16 提升为 18/18 |
+| 浏览器登录返回 403，响应体 `Invalid CORS request` | 后端 CORS 白名单缺少浏览器实际访问来源（如 `http://localhost:8080`）；同源代理下浏览器 POST 仍会携带 `Origin` | 确认 Compose 默认或 `.env` 的 `APP_CORS_ORIGINS` 包含该来源；修改 `APP_PORT` 或使用域名后同步更新，再执行 `docker compose up -d --build backend` |
 | backend 启动报数据库连接失败 | MySQL 尚未 healthy 或 `.env` 中 `MYSQL_USER/MYSQL_PASSWORD` 与 `DB_*` 不一致 | 查看 `docker compose logs mysql` 与 backend 日志；确认使用 `mysql:3306` 而非 `127.0.0.1`；健康检查通过后再观察 |
 | backend 容器健康检查失败 | 应用未启动完成或 `APP_JWT_SECRET` 少于 32 字节 | `docker compose logs backend`；确认 `.env` 中密钥长度，等待 `start_period` |
 | 前端页面正常但接口 502/404 | Nginx 代理地址或尾斜杠不匹配；backend 不健康 | 确认 `location /api/` 的 `proxy_pass http://backend:8080/api/;`；`docker compose ps` 检查 backend 是否 healthy |
@@ -188,6 +191,7 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 - 执行 `docker compose restart`、`docker compose down`（保留卷）后 `docker compose up -d`、唯一一次 `docker compose down -v` 后空卷重建、最终 `docker compose up -d --build`，全部通过；`restart` 后操作日志 31 条，保留卷重建后数据保留且操作日志 34 条，`down -v` 空卷重建后恢复种子基线 22 条操作日志，最终为 28 条（含冒烟登录等写操作日志）。
 - 最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 0；`[Warning]` 共 5 行，均为 MySQL 空密码初始化、自签 CA、pid-file 权限提示，不是应用运行错误。
 - 修复真实缺陷：首次 HTTP 冒烟 15/16，根因为 Nginx 子级 `location` 的 `add_header` 不继承 `server` 级安全头；已在 `frontend/nginx.conf` 的静态资源与 `index.html` location 显式补全三项安全头并加 `always`，重建前端后 18/18 PASS。
+- 修复真实缺陷：真实浏览器从同源 `http://localhost:8080` 登录时 `POST /api/v1/auth/login` 返回 `403 Invalid CORS request`，根因是 Docker 下后端 CORS 白名单仍只含开发端口 `5173`；已将 Docker 默认白名单改为 `http://localhost:8080,http://127.0.0.1:8080`（`APP_CORS_ORIGINS` 可覆盖），仅重建 `backend` 后定向回归 10/10 PASS（带 `Origin` 的三角色登录、`/auth/me`、预检、非法来源拒绝、无 `Origin` 客户端均符合预期）。
 
 **仍未执行（不得视为通过）**：
 
@@ -202,9 +206,10 @@ docker compose down -v             # 同时删除 mysql_data / uploads_data 命�
 
 - 开发阶段本机无 `gh` CLI 与 GitHub 凭据，仅在项目目录内初始化本地 Git 仓库并完成多次有意义提交（见 `docs/dev-log.md` 阶段 9）。
 - 后续项目负责人在 GitHub 创建仓库并添加带写权限的 Deploy Key，再以 SSH 完成推送（未使用 `gh`；私钥仅保存在本机 `~/.ssh`，不进入仓库）。
-- 远端仓库为 **SHA-256 对象格式**，本地原仓库为 SHA-1；推送时在独立目录 `work/github-push-sha256` 用 `git fast-export` → `git fast-import` 将本地 15 条历史转换为 SHA-256，再以 `--allow-unrelated-histories -s ours` 合并远端初始提交并推送 `main`，**未强制推送、未覆盖远端初始提交**。本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）。
+- 远端仓库为 **SHA-256 对象格式**，本地原仓库为 SHA-1；初次推送时在独立目录 `work/github-push-sha256` 用 `git fast-export` → `git fast-import` 将本地 15 条历史转换为 SHA-256，再以 `--allow-unrelated-histories -s ours` 合并远端初始提交并普通推送 `main`。本机 `outputs/grade-system` 为 SHA-1 格式本地仓库（未配置 remote）。
 - 推送前已确认版本控制中无 `.env`、`target/`、`node_modules/`、`dist/`、根目录运行日志或上传附件（`.gitignore` 已覆盖）。
-- 后续 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 以普通 `git push origin main` 推送（未强制推送）；推送后本地 SHA-1 仓库为 17 次提交，SHA-256 副本为 19 次提交，均保持 113 个已跟踪文件。
+- 后续 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 以普通 `git push origin main` 推送；该次推送后本地 SHA-1 仓库为 17 次提交，SHA-256 副本为 19 次提交。随后修复 Docker 同源浏览器登录 CORS 403 的提交继续普通推送（fast-forward）；最终本地 SHA-1 仓库为 **18 次提交、113 个已跟踪文件**，SHA-256 副本为 **20 次提交、113 个已跟踪文件**。
+- **最终隐私清理**：重写 `main` 全部可达历史，替换或移除姓名、学号、教师姓名、班级、本机用户名/路径、个人邮箱及旧提交引用，并清除学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名及 JWT 默认密钥中的学校标识，所有提交作者/提交者统一为 `Project Maintainer <maintainer@users.noreply.github.com>`；随后以 `git push --force-with-lease origin main` 更新远端，远端 `main` 不再指向旧历史。GitHub 服务端对旧不可达对象的缓存/回收可能延迟，不能宣称已即时物理清除。
 
 如需在其他机器重新克隆：
 

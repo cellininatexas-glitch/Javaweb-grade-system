@@ -139,7 +139,7 @@ docker compose down          # 保留数据卷
 docker compose down -v       # 清空数据库与上传卷，下一次 up 重新初始化
 ```
 
-> 上述 Compose 启动已于 2026-12-22 在 Docker Engine 29.10.2 + Docker Compose v5.8.1 上实机验证：三服务 `healthy`，空卷初始化 `03_validate.sql` 为 **48/48 PASS**，扩展 HTTP/API 冒烟 **18/18 PASS**；`restart`、`down` 保留卷重建、唯一一次 `down -v` 后空卷初始化与最终 `up -d --build` 均通过，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0。首次冒烟发现并修复了 `frontend/nginx.conf` 中安全响应头被 `add_header` 继承规则覆盖的缺陷（15/16 → 18/18）。详细步骤、结果与排障见 `docs/05-deployment.md` 第 4 节及 `docs/04-test-report.md` 第 9 节。
+> 上述 Compose 启动已于 2026-12-22 在 Docker Engine 29.10.2 + Docker Compose v5.8.1 上实机验证：三服务 `healthy`，空卷初始化 `03_validate.sql` 为 **48/48 PASS**，扩展 HTTP/API 冒烟 **18/18 PASS**；`restart`、`down` 保留卷重建、唯一一次 `down -v` 后空卷初始化与最终 `up -d --build` 均通过，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0。首次冒烟发现并修复了 `frontend/nginx.conf` 中安全响应头被 `add_header` 继承规则覆盖的缺陷（15/16 → 18/18）。详细步骤、结果与排障见 `docs/05-deployment.md` 第 4 节及 `docs/04-test-report.md` 第 9 节。后续真实浏览器同源登录暴露的 Docker CORS 白名单缺陷（`403 Invalid CORS request`）也已修复并定向回归 10/10 PASS，见 `docs/05-deployment.md` 4.5。
 
 ### 6.2 方式 B：本机开发启动（已实际使用）
 
@@ -189,7 +189,7 @@ npm run dev
 | `DB_USERNAME` / `DB_PASSWORD` | `grade_app` / 演示密码 | 应用数据库账号 |
 | `APP_JWT_SECRET` | 本地开发默认值 | 生产/演示部署必须替换，≥32 字节 |
 | `APP_JWT_EXPIRE_MINUTES` | `120` | JWT 有效期（分钟） |
-| `APP_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | 允许的开发来源 |
+| `APP_CORS_ORIGINS` | 本地 dev `http://localhost:5173,http://127.0.0.1:5173`；Compose 默认 `http://localhost:8080,http://127.0.0.1:8080` | 允许的浏览器来源；浏览器同源 POST 也会携带 `Origin`，必须列入白名单；修改 `APP_PORT` 或使用域名时同步覆盖 |
 | `APP_UPLOAD_DIR` | `./uploads` / 容器 `/app/uploads` | 变更附件目录 |
 | `MYSQL_ROOT_PASSWORD` | `.env` 必填 | Compose MySQL root 密码 |
 | `MYSQL_DATABASE` / `MYSQL_USER` / `MYSQL_PASSWORD` | `grade_system` / `grade_app` / 必填 | Compose 初始化数据库 |
@@ -215,7 +215,7 @@ npm run dev
 - 前端构建：`npm ci && npm run build`（`vue-tsc -b && vite build`）。
 - 最终一轮复测的精确命令、时间、统计与未执行项统一记录在 `docs/test-report.md` / `docs/04-test-report.md`。
 
-已执行：Docker Compose 实机部署、三服务健康检查、空卷初始化 SQL 48/48 PASS 与 HTTP/API 冒烟 18/18 PASS（2026-12-22，详见 `docs/04-test-report.md` 第 9 节）。
+已执行：Docker Compose 实机部署、三服务健康检查、空卷初始化 SQL 48/48 PASS 与 HTTP/API 冒烟 18/18 PASS（2026-12-22，详见 `docs/04-test-report.md` 第 9 节）；并修复 Nginx 安全头继承与 Docker 同源浏览器登录 CORS 403（CORS 定向回归 10/10 PASS）。
 
 仍未执行：1 万条成绩性能专项、真实 Chrome/Edge 多分辨率人工走查与系统截图、Office/WPS 实际打开导出的 XLSX、WPS 实开报告与人工视觉验收、正式 PDF 导出。
 
@@ -228,6 +228,7 @@ npm run dev
 5. **上传附件失败**：只接受真实 PDF/PNG/JPG 内容，最大 5MB；确保 `APP_UPLOAD_DIR` 可写。
 6. **JWT 配置错误**：`APP_JWT_SECRET` 至少 32 字节；退出接口为无状态语义，服务端不维护 token 黑名单。
 7. **演示数据时间**：演示数据与录入窗口按 2026-12-21 基线构造，2026-12-22 Docker 实机验证时仍在窗口内；其他日期演示时录入窗口是否开放以数据库 `semester` 配置和当前系统时间为准。
+8. **浏览器登录返回 403 / `Invalid CORS request`**：Docker 部署下浏览器以 `http://localhost:8080` 访问时，同源 POST 仍会携带 `Origin`，后端 `APP_CORS_ORIGINS` 必须包含该来源（Compose 默认已包含 `http://localhost:8080,http://127.0.0.1:8080`）；若修改 `APP_PORT` 或使用域名，请同步设置并执行 `docker compose up -d --build backend`。
 
 ## 11. 文档索引与 AI 使用
 
@@ -240,4 +241,4 @@ npm run dev
 - `docs/dev-log.md`：阶段 0—11 真实开发记录
 - `AI使用说明.md`：AI 工具、分工、核验与原始对话导出状态
 
-> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>（经负责人添加的仓库 Deploy Key 以 SSH 推送，未使用 `gh`；过程见 `docs/dev-log.md` 阶段 9）。Docker Compose 实机验证已于 2026-12-22 完成：三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，Nginx 安全响应头继承缺陷已修复并回归；详见 `docs/dev-log.md` 阶段 8。
+> 设计报告已按负责人提供的学校原版 Word 模板《Java Web 课程设计报告模板 .docx》构建，正式交付文件为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`）。唯一一次 Microsoft Word COM 已更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后计算哈希时因文件占用报错，PDF 导出未尝试，按要求未重试；只读结构复核 40/40 PASS。WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>（经负责人添加的仓库 Deploy Key 以 SSH 推送，未使用 `gh`；最终隐私清理阶段已重写 `main` 历史并使用 `git push --force-with-lease origin main` 更新远端，源码与历史中的个人身份信息及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名与 JWT 默认密钥中的学校标识均已完成脱敏，提交身份统一为 `Project Maintainer <maintainer@users.noreply.github.com>`；过程与清理边界见 `docs/dev-log.md` 阶段 9）。Docker Compose 实机验证已于 2026-12-22 完成：三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，Nginx 安全响应头继承缺陷已修复并回归；详见 `docs/dev-log.md` 阶段 8。

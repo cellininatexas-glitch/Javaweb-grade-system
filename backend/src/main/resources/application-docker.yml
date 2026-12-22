@@ -9,3 +9,7 @@ springdoc:
 logging:
   level:
     com.gradesystem.grade: INFO
+app:
+  cors:
+    # Docker 部署由 Nginx 同源代理，但浏览器 POST 仍会携带 Origin，必须列入白名单
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}

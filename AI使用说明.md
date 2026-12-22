@@ -44,8 +44,8 @@
 | 源码压缩包解压复测 | 首次源码 ZIP（362,793 字节）解压到全新目录后重导测试库并重跑：后端 **109 tests 全通过（32.403 s）**，前端 **2400 modules 构建成功（10.42 s）** | `docs/04-test-report.md` 第 8 节、`docs/dev-log.md` 阶段 11 |
 | Docker Compose 实机部署 | Docker Engine 29.10.2 + Compose v5.8.1 执行 `docker compose up -d --build`：三服务 `healthy`；空卷初始化 SQL **48/48 PASS**；扩展 HTTP/API 冒烟 **18/18 PASS**；`restart`、`down` 保留卷重建、唯一一次 `down -v` 后空卷初始化、最终重建均通过；最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0 | `docs/04-test-report.md` 第 9 节、`docs/dev-log.md` 阶段 8、`docs/05-deployment.md` 第 4 节；原始记录在工作区 `work/docker-validation/`（不进入仓库与 ZIP） |
 | Microsoft Word 自动化实开 | 在学校模板正式 DOCX 上仅尝试一次：成功打开、重分页、更新 1 个目录与 69 个域并保存；耗时 21.237 s，42 页，DOCX 1,991,093 字节。保存后计算 SHA-256 时因 Word 仍占用文件报错，外层未尝试 PDF 导出；按要求未重试 | `docs/dev-log.md` 阶段 10/11；原始记录 `work/word-com-result-final.json/.txt`；只读复核 `work/school-report-post-word-check.json/.txt` |
-| 本地 Git 历史 | 文档回填前本地仓库为 **15 次提交、113 个已跟踪文件**；GitHub 状态回填提交后为 **16 次提交、113 个已跟踪文件**；本轮 Docker 实机验证与文档回填提交后为 **17 次提交、113 个已跟踪文件**；仓库不含 `target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件 | `git log --stat`、`git ls-files`、`docs/dev-log.md` 阶段 9/11 |
-| GitHub 远程推送 | 项目负责人创建公开仓库并添加带写权限的 Deploy Key 后，以 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`；本轮 Docker 验证与文档回填提交也经同一 SHA-256 副本普通推送；未使用 `gh`、未强制推送、未覆盖远端初始提交；仓库中不保存凭据 | <https://github.com/cellininatexas-glitch/Javaweb-grade-system>、`docs/dev-log.md` 阶段 9 |
+| 本地 Git 历史 | 文档回填前本地仓库为 **15 次提交、113 个已跟踪文件**；GitHub 状态回填提交后为 **16 次提交、113 个已跟踪文件**；Docker 实机验证与文档回填提交后为 17 次提交；随后 Docker 同源浏览器登录 CORS 403 修复提交后最终为 **18 次提交、113 个已跟踪文件**（SHA-256 推送副本 20 次提交）；仓库不含 `target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件 | `git log --stat`、`git ls-files`、`docs/dev-log.md` 阶段 9/11 |
+| GitHub 远程推送与隐私清理 | 项目负责人创建公开仓库并添加带写权限的 Deploy Key 后，以 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`；本轮 Docker 验证与文档回填提交也经同一 SHA-256 副本普通推送。最终隐私清理阶段重写 `main` 历史并用 `git push --force-with-lease origin main` 更新远端，移除源码与可达历史中的姓名、学号、教师姓名、班级、本机用户名/路径、个人邮箱与旧提交引用，并清除学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名及 JWT 默认密钥中的学校标识，作者/提交者统一为 `Project Maintainer <maintainer@users.noreply.github.com>`；仓库中不保存凭据 | <https://github.com/cellininatexas-glitch/Javaweb-grade-system>、`docs/dev-log.md` 阶段 9 |
 
 注：上述“42.714 s”“10.89 s”是构建/测试执行耗时，**不是**万级性能压测结论；开发期完整命令日志保存在工作区 `work/`，不进入小于 2MB 的源码压缩包，仓库内以 `docs/04-test-report.md`、`docs/validation-output.txt` 与 Git 历史留痕。
 
@@ -61,7 +61,7 @@
 | 6 | 业务规则与边界 | 修改测试库中某教学班比例（例如合计不等于 100）验证保存被拒；验证总评 `HALF_UP` 两位、`ABSENT`/`CHEAT` 总分 0、`DEFERRED` 总评为空；验证退回原因必填、关闭教学班后名单/成绩冻结、同一成绩至多一条 `PENDING` 变更申请、审批后原子更新成绩并写审计 | 由 109 项测试与 48 项 SQL 校验覆盖；负责人可现场演示并解释取舍 |
 | 7 | 前端页面与响应式走查 | 在 Chrome/Edge 中分别以 1024/1366/1920 宽度检查登录、主布局、表格横向滚动、侧栏折叠、空态/错误态、ECharts 图表与明细联动；保留真实截图 | **未执行**（本轮未做真实浏览器走查与截图） |
 | 8 | Excel 导出 | 在系统中导出成绩明细/个人成绩单/统计报表，用 Office 或 WPS 实际打开核对中文文件名、表头、列宽、冻结首行与数据一致性 | **未执行**（已验证导出文件为合法 XLSX ZIP 结构与字段，但未在 Office/WPS 实开） |
-| 9 | Docker Compose 实机验证 | 按 `docs/05-deployment.md` 第 4 节执行 `docker compose up -d --build`、健康检查、接口冒烟、全新卷初始化、重启/重建与日志无 ERROR 检查 | **已完成（2026-12-22）**：Docker Engine 29.10.2 / Compose v5.8.1；三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS；实际命令与输出由 AI 执行并留痕于 `work/docker-validation/`，未声称人工截图 |
+| 9 | Docker Compose 实机验证 | 按 `docs/05-deployment.md` 第 4 节执行 `docker compose up -d --build`、健康检查、接口冒烟、全新卷初始化、重启/重建与日志无 ERROR 检查 | **已完成（2026-12-22）**：Docker Engine 29.10.2 / Compose v5.8.1；三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS；实际命令与输出由 AI 执行并留痕于 `work/docker-validation/`，未声称人工截图；**后续修复（2026-12-22）**：真实浏览器同源登录暴露后端 CORS 白名单仅含 5173 导致 `403 Invalid CORS request`，已为 Docker 默认加入 `http://localhost:8080,http://127.0.0.1:8080`（`APP_CORS_ORIGINS` 可覆盖），仅重建 backend 后定向回归 10/10 PASS（证据 `44-cors-login-after-fix.txt/.json`） |
 | 10 | GitHub 远程仓库 | 按 `docs/dev-log.md` 阶段 9 创建远程仓库并推送；确认无 `target/node_modules/dist/.env`、无真实密钥，并回填仓库 URL | **已完成**（公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；经负责人添加的 Deploy Key 以 SSH 推送，未使用 `gh`） |
 | 11 | 学校模板报告与人工复核 | 在 Word/WPS 中人工核对分页、图表清晰度、无乱码/空白页与图号/表号引用 | 已完成学校原版模板套版、唯一一次 Word 自动化保存（42 页，目录/域已更新）与只读结构复核 40/40 PASS；**WPS 未实开、人工视觉验收待负责人完成；PDF 导出未尝试** |
 | 12 | AI 原始对话记录 | 从 DeepSeek Harness / Codex 等工具端导出完整原始对话并按时间顺序保存；如体积过大作为独立文件提交并说明位置 | **未提供**（见第 4 节） |
@@ -102,7 +102,7 @@
 | 本机数据库环境 | 3306 端口被系统进程占用，便携 MySQL 改用 3307；PowerShell 调用 `mysql.exe` 的 `-h` 参数解析异常，改用 `--host=127.0.0.1 --port=3307`；详见 `docs/dev-log.md` 阶段 0。 |
 | 测试库污染 | 后端集成测试使用真实 MySQL 测试库 `grade_system_test` 并会改动数据，重跑前须重导 `01_schema.sql` 与 `02_seed.sql`；演示库 `grade_system` 与测试库分离。 |
 | 缺失环境与凭据 | 开发阶段本机起初无 Docker/WSL2、无 `gh`、无 LibreOffice；后续由负责人启用并重启 Docker Desktop，已完成 Compose 实机验证；GitHub 仓库与 Deploy Key 由负责人提供后已完成远程推送；学校原版模板后由负责人提供并已用于正式报告，但 WPS 未实开、人工视觉验收与正式 PDF 导出未完成；相关事项已逐项标注“未执行/未提供”，未声称已完成。 |
-| Docker 实机验证与 Nginx 响应头 | 项目负责人启用并重启 Docker Desktop 后，首次 HTTP 冒烟 15/16，定位为 Nginx 子级 `location` 的 `add_header` 导致 `server` 级安全响应头不被继承；在静态资源与 `index.html` location 显式补全三项安全头并加 `always`，重建前端后扩展冒烟 18/18 PASS，后续重启/重建/空卷均通过 | `docs/dev-log.md` 阶段 8、`docs/04-test-report.md` 第 9 节、`frontend/nginx.conf` |
+| Docker 实机验证、Nginx 响应头与 CORS | 项目负责人启用并重启 Docker Desktop 后，首次 HTTP 冒烟 15/16，定位为 Nginx 子级 `location` 的 `add_header` 导致 `server` 级安全响应头不被继承；在静态资源与 `index.html` location 显式补全三项安全头并加 `always`，重建前端后扩展冒烟 18/18 PASS，后续重启/重建/空卷均通过。真实浏览器同源登录又暴露 `403 Invalid CORS request`：Docker 后端 CORS 白名单仅含开发端口 5173，而同源 POST 仍携带 `Origin`；已将 Docker 默认白名单改为 `http://localhost:8080,http://127.0.0.1:8080`（`APP_CORS_ORIGINS` 可覆盖），仅重建 backend 后定向回归 10/10 PASS。详见 `docs/dev-log.md` 阶段 8、`docs/04-test-report.md` 第 9 节、`frontend/nginx.conf`、`docker-compose.yml`、`backend/src/main/resources/application-docker.yml`。 |
 | 图表与截图真实性 | 报告中的 8 张图均为示意图或真实数据图表，**没有冒充系统运行截图**；真实浏览器多分辨率走查与截图待负责人补做。 |
 | 报告版式 | 正式报告已按学校原版模板套版，并经唯一一次 Microsoft Word 自动化实开更新 1 个目录与 69 个域后保存为 42 页；只读结构复核 40/40 PASS。原始 COM 记录为 `partial`：保存后哈希因文件占用报错，PDF 导出未尝试，按要求未重试。WPS 未实开、人工视觉验收待负责人完成。 |
 | 性能结论边界 | 当前成绩 1428 条；整轮 Maven 测试与前端构建耗时不能作为万级性能压测结论，1 万条成绩专项压测尚未执行。 |
@@ -112,15 +112,15 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 源代码、SQL 与 Git 仓库 | 已完成 | 本地仓库 113 个已跟踪文件（本轮 Docker 验证与文档回填提交后 17 次提交）；已推送至 GitHub 公开仓库；最终源码 ZIP 由最终提交的 `git archive` 重建并校验，交付前实测严格小于 2,000,000 字节 |
+| 源代码、SQL 与 Git 仓库 | 已完成 | 本地仓库 113 个已跟踪文件（Docker 验证与文档回填提交后 17 次提交；CORS 修复提交后最终 18 次提交，SHA-256 推送副本 20 次提交）；已推送至 GitHub 公开仓库；最终源码 ZIP 由最终提交的 `git archive` 重建并校验，交付前实测严格小于 2,000,000 字节 |
 | 数据库完整性校验 | 已完成 | 本地便携 MySQL 8.4.10 实库 **48/48 PASS**；Compose 容器 MySQL 8.4.13 空卷初始化 **48/48 PASS** |
 | 后端自动化测试 | 已完成 | **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS** |
 | 前端生产构建 | 已完成 | `npm ci` 0 vulnerabilities；`npm run build` 成功 |
 | 源码 ZIP 解压复测 | 已完成 | 首次源码包解压到全新目录：后端 109 tests 全通过（32.403 s），前端 2400 modules 构建成功（10.42 s）；详见 `docs/04-test-report.md` 第 8 节 |
 | 设计报告（Word） | 学校原版模板正式 DOCX 已生成；只读复核 40/40 PASS | `outputs/JavaWeb课程设计报告.docx`，1,991,093 字节；Word COM 已保存为 42 页、1 个目录、69 个域、16 个表格、8 张内嵌图；COM 原始记录为 `partial`（保存后哈希因占用失败，PDF 未尝试），未重试；WPS 未实开、人工视觉验收待确认 |
 | 设计报告正式 PDF | **未生成** | COM 记录 `pdf_status=not_attempted`、`pdf_exists=false`；按要求未重试，也未调用 LibreOffice |
-| Docker Compose 实机部署 | **已完成（2026-12-22）** | Docker Engine 29.10.2 + Compose v5.8.1：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均通过；最终日志 `ERROR/FATAL/Exception/Traceback` 均为 0；Nginx 安全头继承缺陷已修复并回归 |
-| GitHub 远程推送 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；经负责人添加的 Deploy Key 以 SSH 推送；本地历史已转换为远端要求的 SHA-256 对象格式并合并远端初始提交，未强制推送、未覆盖远端初始提交 |
+| Docker Compose 实机部署 | **已完成（2026-12-22）** | Docker Engine 29.10.2 + Compose v5.8.1：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均通过；最终日志 `ERROR/FATAL/Exception/Traceback` 均为 0；Nginx 安全头继承缺陷已修复并回归；Docker 同源浏览器登录 CORS 403 已修复（默认白名单含 `http://localhost:8080,http://127.0.0.1:8080`，定向回归 10/10 PASS） |
+| GitHub 远程推送与隐私清理 | **已完成** | 公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>；经负责人添加的 Deploy Key 以 SSH 推送；本地历史已转换为远端要求的 SHA-256 对象格式并合并远端初始提交。最终隐私清理阶段已重写 `main` 历史并以 `git push --force-with-lease origin main` 更新远端，个人身份信息、旧提交引用及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名和 JWT 默认密钥中的学校标识均已脱敏；GitHub 服务端对旧不可达对象的缓存/回收可能延迟，不能视为即时物理清除 |
 | 完整 AI 原始对话导出 | **未提供** | 见第 4 节；不以精选对话冒充 |
 | 真实浏览器多分辨率走查与系统截图 | **未执行 / 未提供** | 报告图均为示意图或数据图表 |
 | Office/WPS 实开 XLSX | **未执行** | 仅验证导出文件为合法 XLSX 结构与字段 |

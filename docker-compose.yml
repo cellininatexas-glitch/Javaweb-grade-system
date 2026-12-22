@@ -41,6 +41,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
       APP_JWT_SECRET: ${APP_JWT_SECRET:?set APP_JWT_SECRET (at least 32 bytes) in .env}
       APP_JWT_EXPIRE_MINUTES: ${APP_JWT_EXPIRE_MINUTES:-120}
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
       APP_UPLOAD_DIR: /app/uploads
       TZ: Asia/Shanghai
     volumes:

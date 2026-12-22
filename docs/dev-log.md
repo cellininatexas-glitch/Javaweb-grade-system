@@ -208,7 +208,7 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 
 - `backend/Dockerfile`：多阶段构建（`maven:3.9-eclipse-temurin-21` 构建 → `eclipse-temurin:21-jre` 运行），非 root 运行用户、健康检查。
 - `frontend/Dockerfile`：`node:22-alpine` 构建 → `nginx:1.28-alpine` 提供 SPA 静态资源；`frontend/nginx.conf` 配置 SPA 回退、`/api` 反向代理、静态资源缓存与安全响应头。
-- `docker-compose.yml`：`mysql`（`mysql:8.4`，初始化脚本只读挂载 `sql/01_schema.sql`、`02_seed.sql`、`03_validate.sql` 到 `/docker-entrypoint-initdb.d`，数据卷持久化，健康检查）、`backend`（依赖 mysql 健康，读取 `.env` 的 DB/JWT/CORS 变量，健康检查 `/actuator/health`）、`frontend`（依赖 backend 健康，映射 `APP_PORT` 默认 8080）。
+- `docker-compose.yml`：`mysql`（`mysql:8.4`，初始化脚本只读挂载 `sql/01_schema.sql`、`02_seed.sql`、`03_validate.sql` 到 `/docker-entrypoint-initdb.d`，数据卷持久化，健康检查）、`backend`（依赖 mysql 健康，读取 `.env` 的 DB/JWT/CORS 变量（Docker 默认 `APP_CORS_ORIGINS=http://localhost:8080,http://127.0.0.1:8080`，可由 `.env` 覆盖），健康检查 `/actuator/health`）、`frontend`（依赖 backend 健康，映射 `APP_PORT` 默认 8080）。
 - `.env.example`：全部变量示例与必填说明（`MYSQL_ROOT_PASSWORD`、`MYSQL_PASSWORD`、`APP_JWT_SECRET` ≥32 字节等）。
 - `docs/05-deployment.md`：验证状态声明、本机开发启动、Compose 启动/验证/运维/重置、故障排查、GitHub 托管与推送记录、演示账号与路径。
 
@@ -232,10 +232,11 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 8. 唯一一次 `docker compose down -v` 后从空卷重建：初始化脚本自动重跑，SQL **48/48 PASS**；恢复种子基线 19 表、259 用户、240 学生、1428 成绩、22 条操作日志；冒烟 **18/18 PASS**。
 9. 最终 `docker compose up -d --build` 成功，三服务 `healthy`；最终数据库检查 19 表、240 学生、1428 成绩、122 成绩审计、28 条操作日志（22 条初始 + 冒烟登录等写操作日志）；最终冒烟 **18/18 PASS**。
 10. 最终三服务日志 `work/docker-validation/42-final-all-services.log` 扫描结果：`ERROR`、`FATAL`、`Exception`、`Traceback` 均为 **0**；`[Warning]` 共 **5 行**（MySQL 空密码初始化提示 1 条、自签 CA 2 条、pid-file 权限 2 条），均非应用运行错误。
+11. 真实浏览器从 `http://localhost:8080/login` 登录时返回 `403 Invalid CORS request`。定位：浏览器同源 `POST /api/v1/auth/login` 仍携带 `Origin: http://localhost:8080`，而 Spring Security 的 CORS 白名单仅含开发端口 `5173`，请求在进入认证逻辑前被拒绝；原 18 项脚本冒烟未携带 `Origin` 头，故未覆盖。修复：`backend/src/main/resources/application-docker.yml` 与 `docker-compose.yml` 为 Docker 默认加入 `http://localhost:8080,http://127.0.0.1:8080`（可用 `APP_CORS_ORIGINS` 覆盖），`.env.example` 补充说明；仅执行 `docker compose up -d --build backend` 重建后端后，带 `Origin` 定向回归 **10/10 PASS**（三角色登录与 `/auth/me` 权限 37/12/6、预检 200、非法来源仍 403、无 `Origin` 客户端正常）。
 
 ### 8.4 证据与边界
 
-- 关键证据：`10-http-smoke-before-fix.txt/.json`（修复前 15/16）、`10-http-smoke.txt/.json` 与各轮 `20/28/36/41-*-http-smoke.txt/.json`（均 18/18）、`12/19/27/35/40-*-db-counts.txt`、`37-final-up-build.log`、`38-final-compose-ps.txt`、`42-final-all-services.log`、`43-final-environment.txt`；均位于工作区 `work/docker-validation/`，不复制进仓库或源码 ZIP。
+- 关键证据：`10-http-smoke-before-fix.txt/.json`（修复前 15/16）、`10-http-smoke.txt/.json` 与各轮 `20/28/36/41-*-http-smoke.txt/.json`（均 18/18）、`12/19/27/35/40-*-db-counts.txt`、`37-final-up-build.log`、`38-final-compose-ps.txt`、`42-final-all-services.log`、`43-final-environment.txt`、`44-cors-login-after-fix.txt/.json`（CORS 定向回归 10/10 PASS）、`45-cors-backend-rebuild.log`；均位于工作区 `work/docker-validation/`，不复制进仓库或源码 ZIP。
 - 真实浏览器人工走查与系统界面截图仍未执行；本轮 HTTP/API 冒烟为脚本化接口与响应头验证，不等同于人工视觉验收。WPS 实开、正式 PDF、Office/WPS 实开 XLSX、1 万条成绩性能专项压测与完整原始 AI 对话导出仍未完成。
 
 ## 阶段 9：GitHub 代码管理（远程推送已完成）
@@ -245,8 +246,9 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 - 已核对 `git ls-files`：无 `target/`、`node_modules/`、`dist/`、`.env`、日志、上传附件或压缩包；`.env.example` 仅含示例值。
 - **后续实际推送（最终状态）**：项目负责人在 GitHub 创建公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system> 并添加带写权限的仓库 Deploy Key；随后使用该 Deploy Key 以 SSH 完成推送（未使用 `gh` CLI；私钥仅保存在本机 `~/.ssh`，不进入仓库，仓库中不保存任何凭据）。
 - 远端仓库为 **SHA-256 对象格式**（初始提交 `已匿名化的历史初始提交`，仅含 README），本地原仓库为 SHA-1，直接 fetch 报 `fatal: mismatched algorithms: client sha1; server sha256`。未重复尝试直接操作该远端，改为在独立目录 `work/github-push-sha256` 以 `git init --object-format=sha256` 初始化 SHA-256 仓库，用 `git fast-export` → `git fast-import` 转换本地历史，再以 `git merge --allow-unrelated-histories -s ours origin/main` 合并远端初始提交。
-- 推送命令为普通 `git push origin main`，**未使用强制推送**，远端初始提交与本地完整历史均保留。首次推送后远端 `main` 为 `已匿名化的历史合并提交`（转换后的 15 条本地提交 + 远端初始提交 + 合并提交，共 17 条）；GitHub 状态回填提交推送后为 18 条；本轮 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 普通推送后为 **19 条**，远端 `main` 已包含 Docker 验证更新与 `frontend/nginx.conf` 修复。
-- 本机 `outputs/grade-system` 仍为原始 SHA-1 仓库（未配置 remote）；SHA-256 转换与推送副本位于 `work/github-push-sha256`，后续文档同步以该副本推送远端为准。
+- 初次推送命令为普通 `git push origin main`，当时远端初始提交与本地完整历史均保留：首次推送后远端 `main` 为 `已匿名化的历史合并提交`（转换后的 15 条本地提交 + 远端初始提交 + 合并提交，共 17 条）；GitHub 状态回填提交推送后为 18 条；本轮 Docker 实机验证与文档回填提交经同一 SHA-256 副本 `work/github-push-sha256` 普通推送后为 19 条；随后 Docker 同源浏览器登录 CORS 403 修复提交继续以普通 `git push origin main` 推送后为 **20 条**。
+- **最终隐私清理（强制更新）**：为移除公开仓库源码与历史中的个人身份信息与学校标识，重写 `main` 的全部 20 条可达提交，替换姓名、学号、教师姓名、班级、本机用户名/路径、个人邮箱与旧提交引用，并清除学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名及 JWT 默认密钥中的学校标识，将所有提交作者/提交者统一为 `Project Maintainer <maintainer@users.noreply.github.com>`；随后使用 `git push --force-with-lease origin main` 更新远端。强制推送后远端 `main` 不再指向旧历史，但 GitHub 服务端对旧不可达对象的缓存/回收可能存在延迟，因此不能宣称 GitHub 后台已即时物理删除旧对象。
+- 本机 `outputs/grade-system` 为 SHA-1 格式仓库（未配置 remote），`work/github-push-sha256` 为 SHA-256 转换与推送副本；两者均已完成个人与学校信息历史脱敏及文档状态同步。
 - 开发阶段交付给负责人的推送步骤（历史记录，已由上述实际推送完成）：
 
   ```powershell
@@ -257,7 +259,7 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
   git push -u origin main
   ```
 
-门禁状态：本地提交历史与忽略规则已满足；**远程仓库可公开访问、SSH 推送成功、远端 `main` 已包含转换后的完整历史**，本阶段最终状态为完成。
+门禁状态：本地提交历史与忽略规则已满足；**远程仓库可公开访问、SSH 推送成功、`main` 最终历史已脱敏并完成强制更新**，本阶段最终状态为完成。
 
 ## 阶段 10：设计报告套版与 Word 更新（正式 DOCX 已生成，COM 记录为 partial）
 
@@ -275,10 +277,10 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 
 最终归档与交付检查的真实结果：
 
-- 最终状态：前一阶段文档回填后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；GitHub 状态回填提交后本地 SHA-1 仓库为 **16 次提交、113 个已跟踪文件**；本轮 Docker 实机验证与文档回填提交后本地 SHA-1 仓库为 **17 次提交、113 个已跟踪文件**，SHA-256 推送副本为 **19 次提交、113 个已跟踪文件**。原仓库未配置 remote，远程推送通过 SHA-256 转换副本 `work/github-push-sha256` 完成，公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>。
+- 最终状态：前一阶段文档回填后本地仓库共 **15 次提交、113 个已跟踪文件**，含根目录 `AI使用说明.md`；GitHub 状态回填提交后本地 SHA-1 仓库为 **16 次提交、113 个已跟踪文件**；Docker 实机验证与文档回填提交后本地 SHA-1 仓库为 17 次提交、SHA-256 推送副本为 19 次提交（均 113 个已跟踪文件）；随后 Docker 同源浏览器登录 CORS 403 修复提交推送后，本地 SHA-1 仓库为 **18 次提交、113 个已跟踪文件**，SHA-256 推送副本为 **20 次提交、113 个已跟踪文件**。最终隐私清理阶段重写两者 `main` 历史并修订最后一条提交，提交数不变；所有提交作者/提交者均统一为 `Project Maintainer <maintainer@users.noreply.github.com>`，远端 `main` 经 `git push --force-with-lease origin main` 更新后不再指向旧历史；学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名及 JWT 默认密钥中的学校标识也已从当前源码与全部可达历史中清除。GitHub 服务端对旧不可达对象的缓存/回收可能延迟。原 SHA-1 仓库未配置 remote，远程推送通过 SHA-256 转换副本 `work/github-push-sha256` 完成，公开仓库：<https://github.com/cellininatexas-glitch/Javaweb-grade-system>。
 - 首次基于仓库 HEAD 的 `git archive` 源码包为 **362,793 字节**、155 个 ZIP 条目（解压后 112 个实际文件），严格小于 2,000,000 字节；包含 `sql/01_schema.sql`、`sql/02_seed.sql`、`sql/03_validate.sql`，不含 `.git/`、`target/`、`node_modules/`、`dist/`、实际 `.env`、根目录运行日志或上传附件。
 - 首次源码包解压到 `work/verify-zip-20261221/grade-system/` 后完成真实复测：便携 MySQL 8.4.10 重导 `grade_system_test` 成功（19 表、240 名学生、1428 条成绩）；`mvn clean verify -f backend/pom.xml` 得到 **109 tests，0 failures，0 errors，0 skipped，BUILD SUCCESS，32.403 s**，生成可执行 jar；`npm ci` 得到 147 packages、0 vulnerabilities，`npm run build` 转换 **2400 modules** 并成功（Vite 10.42 s）。
-- 最终文档回填并提交后按最终 HEAD 再次执行 `git archive` 生成交付源码 ZIP；交付前实测其严格小于 2,000,000 字节，成员集合与 `git ls-files` 一一对应，关键成员（含更新后的 Docker 验证文档与 `frontend/nginx.conf`）与 HEAD 一致，三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。ZIP 的大小与 SHA-256 记录在工作区外部证据 `work/final-delivery-check.txt`，不写入仓库，避免自引用变化。
+- 最终提交（含 Docker 验证文档回填、CORS 修复与计数更新）后按最终 HEAD 再次执行 `git archive` 生成交付源码 ZIP；交付前实测其严格小于 2,000,000 字节，成员集合与 `git ls-files` 一一对应，关键成员（含更新后的 Docker 验证文档、`frontend/nginx.conf`、`docker-compose.yml`、`backend/src/main/resources/application-docker.yml`）与 HEAD 一致，三份 SQL 存在，且无禁止的构建目录、真实 `.env`、运行日志或上传附件。ZIP 的大小与 SHA-256 记录在工作区外部证据 `work/final-delivery-check.txt`，不写入仓库，避免自引用变化。
 - 正式报告 DOCX 为 `outputs/JavaWeb课程设计报告.docx`（1,991,093 字节，SHA-256 `67EDB2AD0CD38138A10BF7C9AE9545B2DB1255C8FA93CB2506E0E42D9B8DD425`），已按学校原版模板套版并完成只读结构复核 40/40 PASS。唯一一次 Word COM 成功更新目录/域并保存为 42 页，但原始记录为 `partial`：保存后哈希因文件占用报错，PDF 导出未尝试，按要求未重试。旧版草稿 DOCX/PDF 已仅作为历史证据归档至工作区 `work/`，不列入交付目录。
 - 交付材料另含工作区 `outputs/AI使用说明.md` 与仓库内同源副本 `AI使用说明.md`；两者保持完全同步，如实说明 AI 参与范围、真实测试结果、无完整原始 AI 对话导出与全部未执行限制。
 - 仍未执行/未完成边界：完整 AI 原始对话导出、WPS 实开与人工视觉验收、正式 PDF 导出、真实浏览器多分辨率走查及系统截图、Office/WPS 实开 XLSX、1 万条成绩性能专项压测。Docker Compose 实机验证已于阶段 8 完成，GitHub 远程推送已在阶段 9 完成，均不再列为未完成项。
@@ -295,8 +297,8 @@ GRANT ALL PRIVILEGES ON grade_system_test.* TO 'grade_app'@'%';
 | 5 核心业务模块 | 完成 | 认证、RBAC、基础数据、教学班、成绩、审核、变更、统计、导出、日志 |
 | 6 前后端联调 | 完成（未做真实浏览器走查） | 全部页面接真实接口；`npm run build` 成功 |
 | 7 测试 | 完成 | 109 tests 全通过；54 条用例记录 + 84 组索引；未执行项已声明 |
-| 8 Docker | **已完成（2026-12-22 实机验证）** | Docker Engine 29.10.2 / Compose v5.8.1：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过，最终日志 0 ERROR；Nginx 安全头继承缺陷已修复 |
-| 9 GitHub | **已完成（已推送公开仓库，含 Docker 验证提交）** | 开发阶段无 gh/凭据，仅完成本地历史；后经负责人添加 Deploy Key，以 SSH 将 SHA-256 转换历史合并远端初始提交后推送至 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；Docker 验证文档提交后 SHA-256 副本共 19 次提交 |
+| 8 Docker | **已完成（2026-12-22 实机验证）** | Docker Engine 29.10.2 / Compose v5.8.1：三服务 `healthy`，空卷 SQL 48/48 PASS，HTTP/API 冒烟 18/18 PASS；`restart`/`down` 保留卷/`down -v` 空卷/最终重建均通过，最终日志 0 ERROR；Nginx 安全头继承缺陷已修复；真实浏览器同源登录暴露的后端 CORS 白名单未含 8080 来源导致的 `403 Invalid CORS request` 已修复（Docker 默认 `APP_CORS_ORIGINS=http://localhost:8080,http://127.0.0.1:8080`，可覆盖），仅重建 backend 后定向回归 10/10 PASS |
+| 9 GitHub | **已完成（公开仓库已推送；最终隐私清理已完成）** | 开发阶段无 gh/凭据，仅完成本地历史；后经负责人添加 Deploy Key，以 SSH 推送 SHA-256 转换历史；Docker 验证文档提交后 SHA-256 副本 19 次提交，CORS 修复提交后最终 20 次提交；最终隐私清理阶段重写 `main` 历史并以 `git push --force-with-lease origin main` 更新远端，个人身份信息、旧提交引用及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名和 JWT 默认密钥中的学校标识均已脱敏，提交身份统一为 `Project Maintainer`，旧不可达对象的 GitHub 服务端缓存/回收可能延迟 |
 | 10 设计报告 | 学校原版模板正式 DOCX；Word COM 记录 partial | 已套版并经唯一一次 Word COM 更新目录/域、保存为 42 页（1 个目录、69 个域、16 个表格、8 张内嵌图），只读复核 40/40 PASS；保存后哈希因占用失败，PDF 导出未尝试且未重试；WPS 未实开、人工视觉验收待完成 |
 | 11 最终整理 | 完成（剩余限制另列） | 首次 ZIP 解压复测通过；最终源码 ZIP 按最终 HEAD 重建并校验，AI 说明与正式 DOCX 已落盘并复核；Docker 实机验证已完成；当前没有正式 PDF |
 

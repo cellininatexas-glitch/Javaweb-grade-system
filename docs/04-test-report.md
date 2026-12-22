@@ -237,6 +237,7 @@ vite v7.3.8 building client environment for production...
 | 14 | 学校原版 Word 模板提供较晚 | 阶段 0 未检索到模板；后续负责人提供《Java Web 课程设计报告模板 .docx》，已按原版模板构建正式 DOCX 并完成只读结构复核（40/40 PASS）；Word 自动化实开结果见第 8 节 | **套版已解决；WPS 实开、人工视觉验收与正式 PDF 导出仍待完成** |
 | 15 | 无完整原始 AI 对话导出 | 多工具/多轮会话记录未以原始 Markdown 形式保存；`AI使用说明.md` 如实说明，不伪造对话 | **遗留（需从对应工具导出后补入）** |
 | 16 | Nginx 在 `/` 与静态资源上缺少安全响应头（首次 HTTP 冒烟 15/16） | 根因：子级 `location` 中声明 `add_header` 后不会继承 `server` 级 `add_header`。修复：在静态资源与 `location = /index.html` 中显式重复 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`，并为 `Cache-Control` 与三项安全头加 `always`；重建前端容器后扩展冒烟 18/18 PASS | **已修复并回归通过** |
+| 17 | Docker 部署后真实浏览器登录返回 `403 Invalid CORS request` | 根因：浏览器以 `http://localhost:8080` 访问时，同源 `POST /api/v1/auth/login` 仍携带 `Origin: http://localhost:8080`，而后端 CORS 白名单仅含开发端口 `5173`，被 Spring Security 在进入认证逻辑前拒绝（脚本化冒烟未携带 `Origin`，因此 18/18 未覆盖）。修复：`backend/src/main/resources/application-docker.yml` 与 `docker-compose.yml` 将 Docker 默认白名单设为 `http://localhost:8080,http://127.0.0.1:8080`（支持 `APP_CORS_ORIGINS` 覆盖），`.env.example` 补充说明；仅重建 `backend` 后回归 | **已修复并定向回归 10/10 PASS**（`work/docker-validation/44-cors-login-after-fix.txt/.json`、`45-cors-backend-rebuild.log`） |
 
 ## 7. 未执行项与限制声明
 
@@ -249,7 +250,7 @@ vite v7.3.8 building client environment for production...
 | Word/WPS 报告实开、人工视觉验收与正式 PDF | **部分完成** | 正式 DOCX 已完成学校原版模板套版、唯一一次 Microsoft Word 自动化打开、更新目录/域并保存（42 页；原始记录 `partial`：保存后哈希因文件占用失败，PDF 导出未尝试，未重试）；只读结构复核 40/40 PASS；WPS 未实开，人工视觉验收待负责人完成，当前无正式 PDF |
 | P1 功能（学生/教师批量 Excel 导入、通知公告、PDF 成绩单、补考重修、学院级管理员隔离、暗色主题） | **未实现** | 需求与 README 已列为未实现范围，不属于本轮测试通过项 |
 
-> **已完成项说明（不计入未执行项）**：Docker Compose 实机部署与验证已于 2026-12-22 完成（三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0），详见本文第 9 节。GitHub 远程推送已在交付前完成，公开仓库为 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；由项目负责人添加带写权限的仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`，未使用 `gh`、未强制推送、未覆盖远端初始提交。本轮 Docker 验证与文档回填提交也经同一 SHA-256 副本普通推送。详见 `docs/dev-log.md` 阶段 9。
+> **已完成项说明（不计入未执行项）**：Docker Compose 实机部署与验证已于 2026-12-22 完成（三服务 `healthy`、空卷 SQL 48/48 PASS、HTTP/API 冒烟 18/18 PASS，最终三服务日志 `ERROR/FATAL/Exception/Traceback` 均为 0），详见本文第 9 节。GitHub 远程推送已在交付前完成，公开仓库为 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>；由项目负责人添加带写权限的仓库 Deploy Key 后，经 SSH 将本地历史转换后的 SHA-256 仓库推送至远端 `main`，本轮 Docker 验证与文档回填提交也经同一 SHA-256 副本普通推送（未使用 `gh`）。最终隐私清理阶段已重写 `main` 历史，并使用 `git push --force-with-lease origin main` 更新远端；远端 `main` 不再指向旧历史，源码与可达历史中的个人身份信息及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名与 JWT 默认密钥中的学校标识均已脱敏，提交作者/提交者统一为 `Project Maintainer <maintainer@users.noreply.github.com>`。GitHub 后端对旧不可达对象的缓存/回收可能存在延迟。详见 `docs/dev-log.md` 阶段 9。
 
 ## 8. 源码压缩包解压复测与最终 Word 实开核验
 
@@ -295,6 +296,7 @@ vite v7.3.8 building client environment for production...
 | 7 | `docker compose down`（保留卷）后 `docker compose up -d` | 容器与网络重建、命名卷保留；19 表、259 用户、240 学生、1428 成绩保留，操作日志 34 条；冒烟 **18/18 PASS** | `21-down-keep-volumes.log`、`24-up-after-down.log`、`27-post-down-up-db-counts.txt`、`28-post-down-up-http-smoke.txt/.json` |
 | 8 | 唯一一次 `docker compose down -v` 后空卷重建 | `grade-system-mysql-data`、`grade-system-uploads` 与网络被删除；再次 `up` 自动重跑初始化，SQL **48/48 PASS**；恢复种子基线 19 表、259 用户、240 学生、1428 成绩、22 条操作日志；冒烟 **18/18 PASS** | `29-down-v.log`、`31-up-fresh-volume.log`、`34-post-fresh-mysql.log`、`35-post-fresh-db-counts.txt`、`36-post-fresh-http-smoke.txt/.json` |
 | 9 | 最终 `docker compose up -d --build` 与收尾检查 | 三服务 `healthy`；最终数据库 19 表、240 学生、1428 成绩、122 成绩审计、28 条操作日志（22 条初始 + 冒烟登录等写操作日志）；最终冒烟 **18/18 PASS**；最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 **0**，`[Warning]` 共 5 行（MySQL 空密码初始化提示 1、自签 CA 2、pid-file 权限 2，均非应用运行错误） | `37-final-up-build.log`、`38-final-compose-ps.txt`、`40-final-db-counts.txt`、`41-final-http-smoke.txt/.json`、`42-final-all-services.log`、`43-final-environment.txt` |
+| 10 | 真实浏览器登录 403 的 CORS 定向修复回归（2026-12-22） | 仅重建 `backend` 使 Docker 默认 `APP_CORS_ORIGINS` 生效；带 `Origin: http://localhost:8080` 的 `admin`/`teacher1`/`student1` 登录均返回 200，`/auth/me` 权限数 37/12/6；OPTIONS 预检 200，非法来源仍 403，无 `Origin` 客户端正常；**10/10 PASS** | `45-cors-backend-rebuild.log`、`44-cors-login-after-fix.txt/.json` |
 
 ### 9.3 18 项扩展 HTTP/API 冒烟覆盖
 
@@ -321,13 +323,14 @@ vite v7.3.8 building client environment for production...
 | 17 | `teacher1 teaching-class scope` | teacher1 教学班范围返回 200，`records=4`、`total=4` |
 | 18 | `student1 own scores` | student1 本人成绩返回 200，`records=10`、`total=10` |
 
-> 说明：18 项为脚本化 HTTP/API 与响应头检查，不等同于真实浏览器人工视觉走查，也不替代系统界面截图。真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查仍未执行。
+> 说明：18 项为脚本化 HTTP/API 与响应头检查，不等同于真实浏览器人工视觉走查，也不替代系统界面截图。真实 Chrome/Edge 在 1024/1366/1920 宽度的人工走查仍未执行。此外，18 项脚本登录请求未携带浏览器 `Origin` 头；真实浏览器同源 POST 暴露的 `403 Invalid CORS request` 已在修复后以 9.2 第 10 行的 10 项定向回归覆盖。
 
 ### 9.4 结论与边界
 
 - Docker Compose 三服务部署已在实机通过：`up -d --build`、三服务 `healthy`、空卷初始化 48/48 PASS、HTTP/API 冒烟 18/18 PASS、`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均成功。
 - 首次冒烟发现的 Nginx 安全响应头继承缺陷已真实定位、修复并回归（15/16 → 18/18），修复内容已包含在交付的 `frontend/nginx.conf` 中。
 - 最终三服务日志未发现 `ERROR`/`FATAL`/`Exception`/`Traceback`；5 行 `[Warning]` 均为 MySQL 初始化/自签 CA/pid-file 提示，不是应用运行错误。
+- 真实浏览器登录暴露的 Docker 同源 CORS 缺陷已真实定位、修复并回归（10/10 PASS）：Docker 默认 `APP_CORS_ORIGINS=http://localhost:8080,http://127.0.0.1:8080`（可覆盖），非法来源仍被拒绝；18/18 脚本冒烟未覆盖带 `Origin` 的浏览器请求，因此不能以 18/18 代替浏览器登录验证。
 - 本节结果不改变第 7 节其余未执行边界：真实浏览器多分辨率人工走查与系统截图、WPS 实开与人工视觉验收、正式 PDF、Office/WPS 实开 XLSX、1 万条成绩性能专项压测、完整原始 AI 对话导出仍未完成。
 
 ## 10. 结论
@@ -336,7 +339,7 @@ vite v7.3.8 building client environment for production...
 - 后端 `mvn clean verify` 在本机完成一次干净构建：109 个测试全部通过（0 失败、0 错误、0 跳过），可执行 jar 打包成功。
 - 前端 `npm ci` 与 `npm run build` 成功（0 vulnerabilities，2400 modules，10.89 s）。
 - 首次源码 ZIP 解压到全新目录后的复测通过：后端 109 tests 全通过（Maven 32.403 s），前端 2400 modules 构建成功（Vite 10.42 s）。
-- Docker Compose 实机部署通过：Docker Engine 29.10.2 / Docker Compose v5.8.1 下三服务 `healthy`，空卷初始化 SQL 48/48 PASS，扩展 HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均通过，最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 0。首次冒烟发现并修复 Nginx 安全响应头继承缺陷（15/16 → 18/18）。
+- Docker Compose 实机部署通过：Docker Engine 29.10.2 / Docker Compose v5.8.1 下三服务 `healthy`，空卷初始化 SQL 48/48 PASS，扩展 HTTP/API 冒烟 18/18 PASS；`restart`、`down` 保留卷重建、唯一一次 `down -v` 空卷初始化、最终 `up -d --build` 均通过，最终三服务日志 `ERROR`/`FATAL`/`Exception`/`Traceback` 均为 0。首次冒烟发现并修复 Nginx 安全响应头继承缺陷（15/16 → 18/18）；真实浏览器同源登录暴露的后端 CORS 白名单未含 `8080` 来源导致的 `403 Invalid CORS request` 也已修复（Docker 默认允许 `http://localhost:8080,http://127.0.0.1:8080`），仅重建 `backend` 后定向回归 10/10 PASS。
 - 正式报告已按学校原版模板套版并生成 Word 文件：唯一一次 Microsoft Word 自动化实开成功更新 1 个目录与 69 个域并保存为 42 页，只读结构复核 40/40 PASS；原始 COM 记录为 `partial`（保存后哈希因文件占用失败，PDF 导出未尝试），按要求未重试；WPS 未实开，人工视觉验收待负责人完成，当前没有正式 PDF。
-- GitHub 远程推送已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>，经负责人添加的仓库 Deploy Key 以 SSH 推送（未使用 `gh`、未强制推送）；该事项为代码托管状态，不构成本报告的自动化测试结论，详见 `docs/dev-log.md` 阶段 9。
+- GitHub 远程推送与隐私清理已完成：公开仓库 <https://github.com/cellininatexas-glitch/Javaweb-grade-system>，经负责人添加的仓库 Deploy Key 以 SSH 推送（未使用 `gh`）；最终隐私清理阶段已重写 `main` 历史并以 `git push --force-with-lease origin main` 更新远端，远端 `main` 不再指向旧历史；源码与可达历史中的个人身份信息及学校名称、学院名称、学校英文缩写、学校邮箱域、Java 包名与 JWT 默认密钥中的学校标识均已脱敏。该事项为代码托管状态，不构成本报告的自动化测试结论，详见 `docs/dev-log.md` 阶段 9。
 - 以上为真实执行的自动化与部署验证证据；未执行的万级压测、真实浏览器走查、Office/WPS 实开、WPS 实开报告与人工视觉验收、正式 PDF 导出已逐项声明，不构成本报告的通过结论。
